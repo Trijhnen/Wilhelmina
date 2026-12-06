@@ -1,5 +1,6 @@
 {
   "name": "wilhelmina",
+"triggers": { "crons": ["0 3 * * *"] },
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
