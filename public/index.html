@@ -1062,8 +1062,7 @@ function fmtDay(s){var d=pd(s);return d?WD[d.getDay()]+' '+d.getDate()+' '+MO[d.
 function weekTitle(w){var d=pd(w.mon);return 'Week van '+d.getDate()+' '+MO[d.getMonth()];}
 function newWeek(mon){return {id:uid('w'),mon:mon,days:{di:{title:'',target:60,items:[],abs:[],att:false,rec:[]},do:{title:'',target:60,items:[],abs:[],att:false,rec:[]}},match:{formation:'3-2',absent:[],att:false,rec:[],schedule:null}};}
 function defaults(){
-  var P=['Riley','Aiden','Riff','Vince','Ilias','Sebas','Lederrick','Mees','Kyan'].map(function(n){return {id:uid('p'),name:n,rating:6,pos:[],main:'',foot:'',note:''};});
-  return {v:4,example:false,players:P,weeks:[],lib:{fav:[],edit:{},own:[]},seasons:defaultSeasons(),live:normLive(null),archive:[]};
+  return {v:4,example:false,players:[],weeks:[],lib:{fav:[],edit:{},own:[]},seasons:defaultSeasons(),live:normLive(null),archive:[]};
 }
 function validSchedule(sc){
   return !!(sc&&Array.isArray(sc.assign)&&Array.isArray(sc.ids)&&sc.periods===4&&sc.minutes===12.5&&FORM[sc.formation]&&sc.assign.every(function(a){return Object.keys(a).filter(function(k){return a[k];}).length===FIELD;}));
@@ -1273,7 +1272,8 @@ function doSave(){
   else{dirty=false;setStatus('Alleen op dit apparaat bewaard');}
 }
 /* ---------- samenwerken via Cloudflare (inloggen) ---------- */
-var sync={cfg:null,rev:0,saving:false,pending:false,timer:null,user:'',pass:''};
+var sync={cfg:null,rev:0,saving:false,pending:false,timer:null,user:'',pass:'',team:'',label:''};
+try{sync.team=localStorage.getItem('wil-team')||'';sync.label=localStorage.getItem('wil-label')||'';}catch(e){}
 try{sync.user=localStorage.getItem('wil-user')||'';sync.pass=localStorage.getItem('wil-pass')||'';}catch(e){}
 function apiFetch(method,body){
   var hd={'Content-Type':'application/json','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||'')};
@@ -1285,7 +1285,7 @@ function apiFetch(method,body){
     });
   });
 }
-function sbPull(){return apiFetch('GET').then(function(r){return r.body&&r.body.json?r.body:null;});}
+function sbPull(){return apiFetch('GET').then(function(r){if(r.body&&r.body.team){sync.nteam=String(r.body.team);sync.nlabel=String(r.body.label||'');}return r.body&&r.body.json?r.body:null;});}
 function sbPush(json){
   return apiFetch('PUT',JSON.stringify({json:json,rev:sync.rev})).then(function(r){
     if(r.status===409) return 'conflict';
@@ -1355,13 +1355,23 @@ function syncStart(){
   function later(){clearInterval(sync.timer);sync.timer=setInterval(syncPoll,8000);}
   return sbPull().then(function(row){
     sync.cfg={user:sync.user};ui.syncMsg='';
+    var tm=sync.nteam||'main',prevT=null;try{prevT=localStorage.getItem('wil-team');}catch(e){}
+    if((prevT!==null&&prevT!==tm)||(prevT===null&&tm!=='main')){
+      /* ander team: lokale gegevens eerst apart bewaren, dan leeg beginnen */
+      try{if(state.players.length||state.weeks.length)localStorage.setItem('wil-voor-teamwissel',JSON.stringify(state));}catch(e){}
+      state=defaults();lastJson='';wasDirty=false;sync.rev=0;
+      try{localStorage.removeItem('wil-dirty');localStorage.removeItem('jo10-trainer');}catch(e){}
+      dirty=false;
+    }
+    sync.team=tm;sync.label=sync.nlabel||'';
+    try{localStorage.setItem('wil-team',tm);localStorage.setItem('wil-label',sync.label);}catch(e){}
     if(row){
       sync.rev=row.rev;
       var rs=normalize(JSON.parse(row.json));
       if(wasDirty){state=mergeStates(state,rs,null);doSave();}
       else{state=rs;lastJson=row.json;localSave(row.json);setStatus('Gedeeld met team');}
       render();
-    } else {sync.rev=0;doSave();}
+    } else {sync.rev=0;doSave();render();}
     later();
   },function(er){
     sync.cfg=null;
@@ -1916,10 +1926,11 @@ function vandaagHtml(){
   }
   return h+'</div>';
 }
+function welkomTxt(){return (sync.team&&sync.team!=='main'&&sync.label)?'Welkom '+sync.label:((!sync.team&&!sync.user)?'Welkom':'Welkom Maichel en Tim');}
 function viewStart(){
   var cw=state.weeks.length,n=RX.length+EX.length;
   function lnk(t,title,sub){return '<button class="card startlink" data-a="tab" data-v="'+t+'"><span class="sicon">'+icon(t,28)+'</span><span class="stext"><span class="exname">'+title+'</span><span class="small muted">'+sub+'</span></span><span class="arr" aria-hidden="true">›</span></button>';}
-  return '<div class="startlogo"><img src="'+LOGO+'" alt="Logo RKVV Wilhelmina" width="172" height="220"></div><h1 class="kop" style="text-align:center">Welkom Maichel en Tim</h1>'+vandaagHtml()+nsSeasonHtml()+'<div class="stack">'
+  return '<div class="startlogo"><img src="'+LOGO+'" alt="Logo RKVV Wilhelmina" width="172" height="220"></div><h1 class="kop" style="text-align:center">'+esc(welkomTxt())+'</h1>'+vandaagHtml()+nsSeasonHtml()+'<div class="stack">'
    +lnk('spelers','Spelers',state.players.length+' spelers')
    +lnk('weken','Wekelijks schema',cw?cw+(cw===1?' week':' weken'):'nog geen weken')
    +lnk('oefeningen','Oefeningen',n+' oefeningen')+'</div>'+byLine();
@@ -2155,7 +2166,7 @@ function viewSamen(){
   var c=sync.cfg,inApp=!!docRef,h='<h1 class="kop">'+(c?'Account':'Inloggen')+'</h1>';
   if(inApp){return h+'<div class="note">In deze voorbeeldweergave wordt alles gedeeld via Claude. Inloggen werkt in de gepubliceerde app.</div>';}
   if(c){
-    return h+'<div class="card stack"><div class="exname">Ingelogd als '+esc(sync.user)+'</div><div class="small">Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.</div><button class="btn wide ghost" data-a="syncoff">Uitloggen op dit toestel</button></div>'+backupHtml();
+    return h+'<div class="card stack"><div class="exname">Ingelogd als '+esc(sync.user)+(sync.label?' ('+esc(sync.label)+')':'')+'</div><div class="small">Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.</div><button class="btn wide ghost" data-a="syncoff">Uitloggen op dit toestel</button></div>'+backupHtml();
   }
   return h+'<div class="card stack"><div class="small">Log in om dezelfde spelers, weken en wisselschema\'s te zien en aan te passen als de rest van het team. Je hoeft dit maar één keer per telefoon te doen.</div>'
    +'<div class="field" style="margin:0"><label for="sb-user">Gebruikersnaam</label><input class="input" id="sb-user" data-f="sbuser" value="'+esc(ui.sbUser||'')+'" autocapitalize="off" autocorrect="off" autocomplete="username"></div>'
@@ -2290,7 +2301,7 @@ document.addEventListener('click',function(ev){
     var old=state.live,rg=(old.idx!=null&&seasonSet(state.seasons[old.idx]))?state.seasons[old.idx]:null,pr={};
     state.players.forEach(function(p){pr[p.id]={n:p.name,rating:p.rating,pos:p.pos.slice(),main:p.main,foot:p.foot||'',note:p.note||'',ok:p.ok!==false};});
     try{localStorage.setItem('wil-voor-seizoen',JSON.stringify(state));}catch(e){}
-    state.archive.push({id:uid('a'),label:old.label,from:rg?rg.from:'',to:rg?rg.to:'',t:Date.now(),prof:pr});
+    if(state.players.length) state.archive.push({id:uid('a'),label:old.label,from:rg?rg.from:'',to:rg?rg.to:'',t:Date.now(),prof:pr});
     state.players.forEach(function(p){p.rating=6;p.pos=[];p.main='';p.foot='';p.note='';p.ok=false;});
     state.seasons[q.n-1]={from:q.from,to:q.to};
     state.live={label:'Seizoen '+q.n+' ('+q.from.slice(0,4)+')',idx:q.n-1};
