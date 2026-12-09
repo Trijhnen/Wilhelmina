@@ -1,12 +1,16 @@
-// Cloudflare Worker: serveert de app (map public) en slaat de gegevens van het team op in D1.
+// Cloudflare Worker: serveert de app (map public) en slaat de gegevens per team op in D1.
 // Vereist: een D1-koppeling met de naam DB (staat in wrangler.jsonc)
-// en een geheim met de naam USERS, bijvoorbeeld:  Maichel:wachtwoord1;Tim:wachtwoord2
-// Nieuw: elke nacht wordt een kopie van alle gegevens bewaard (laatste 30 dagen).
+// en een geheim met de naam USERS voor het eerste team (JO10-2), bijvoorbeeld:  Maichel:wachtwoord1;Tim:wachtwoord2
+// Nieuw: elk ander team krijgt een eigen geheim met de naam USERS_<TEAM>, bijvoorbeeld
+//   USERS_JO10_1  met de waarde  naam1:wachtwoord1;naam2:wachtwoord2
+// Elk team heeft een eigen opslag. Teams zien elkaars gegevens niet.
+// Elke nacht wordt een kopie van alle gegevens bewaard (laatste 30 dagen).
 // Hiervoor staat in wrangler.jsonc:  "triggers": { "crons": ["0 3 * * *"] }
 
 const H = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: H });
 const BACKUP_DAGEN = 30;
+const HOOFDTEAM = 'main'; // de gegevens van JO10-2 blijven onder deze naam staan
 
 function sameText(a, b) {
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
@@ -15,15 +19,9 @@ function sameText(a, b) {
   return d === 0;
 }
 
-function loginOk(request, env) {
-  let user = '', pass = '';
-  try {
-    user = decodeURIComponent(request.headers.get('x-user') || '').trim().toLowerCase();
-    pass = decodeURIComponent(request.headers.get('x-pass') || '');
-  } catch (e) { return false; }
-  if (!user || !pass) return false;
+function inLijst(lijst, user, pass) {
   let ok = false;
-  String(env.USERS || '').split(';').forEach((entry) => {
+  String(lijst || '').split(';').forEach((entry) => {
     const i = entry.indexOf(':');
     if (i < 1) return;
     const u = entry.slice(0, i).trim().toLowerCase();
@@ -33,43 +31,89 @@ function loginOk(request, env) {
   return ok;
 }
 
+// Geeft het team van de ingelogde gebruiker terug, of null als het inloggen niet klopt.
+function loginTeam(request, env) {
+  let user = '', pass = '';
+  try {
+    user = decodeURIComponent(request.headers.get('x-user') || '').trim().toLowerCase();
+    pass = decodeURIComponent(request.headers.get('x-pass') || '');
+  } catch (e) { return null; }
+  if (!user || !pass) return null;
+  if (inLijst(env.USERS, user, pass)) return HOOFDTEAM;
+  const sleutels = Object.keys(env).filter((k) => /^USERS_[A-Za-z0-9_]{1,30}$/.test(k)).sort();
+  for (const k of sleutels) {
+    if (inLijst(env[k], user, pass)) return k.slice(6).toLowerCase();
+  }
+  return null;
+}
+
+const teamLabel = (team) => (team === HOOFDTEAM ? 'JO10-2' : team.toUpperCase().replace(/_/g, '-'));
+const rijId = (team) => (team === HOOFDTEAM ? HOOFDTEAM : 'team:' + team);
+
 let ready = false;
 async function ensureTable(env) {
   if (ready) return;
   await env.DB.prepare('create table if not exists state (id text primary key, json text not null, rev integer not null default 1)').run();
   await env.DB.prepare('create table if not exists backup (day text primary key, json text not null, rev integer not null default 0, made text not null)').run();
+  await env.DB.prepare('create table if not exists backup_team (team text not null, day text not null, json text not null, rev integer not null default 0, made text not null, primary key (team, day))').run();
   ready = true;
 }
 
+const vandaag = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+const grens = () => new Date(Date.now() - BACKUP_DAGEN * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+
 // Bewaart een kopie van de huidige gegevens onder de datum van vandaag (Nederlandse tijd)
 // en ruimt kopieen ouder dan BACKUP_DAGEN dagen op. De gegevens zelf blijven ongemoeid.
-async function maakBackup(env) {
+// Zonder team: alle teams (de nachtelijke kopie). Met team: alleen dat team.
+async function maakBackup(env, team) {
   await ensureTable(env);
-  const row = await env.DB.prepare('select json, rev from state where id = ?').bind('main').first();
-  if (!row) return { gemaakt: false, reden: 'geen-gegevens' };
-  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
-  await env.DB.prepare('insert or replace into backup (day, json, rev, made) values (?, ?, ?, ?)')
-    .bind(day, row.json, row.rev, new Date().toISOString()).run();
-  const grens = new Date(Date.now() - BACKUP_DAGEN * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
-  await env.DB.prepare('delete from backup where day < ?').bind(grens).run();
-  return { gemaakt: true, day, rev: row.rev };
+  const day = vandaag();
+  const made = new Date().toISOString();
+  let gemaakt = 0;
+  let rev = 0;
+  if (!team || team === HOOFDTEAM) {
+    const row = await env.DB.prepare('select json, rev from state where id = ?').bind(HOOFDTEAM).first();
+    if (row) {
+      await env.DB.prepare('insert or replace into backup (day, json, rev, made) values (?, ?, ?, ?)').bind(day, row.json, row.rev, made).run();
+      gemaakt++; rev = row.rev;
+    }
+    await env.DB.prepare('delete from backup where day < ?').bind(grens()).run();
+  }
+  if (!team || team !== HOOFDTEAM) {
+    const rs = team
+      ? await env.DB.prepare('select id, json, rev from state where id = ?').bind(rijId(team)).all()
+      : await env.DB.prepare("select id, json, rev from state where id like 'team:%'").all();
+    for (const row of rs.results || []) {
+      await env.DB.prepare('insert or replace into backup_team (team, day, json, rev, made) values (?, ?, ?, ?, ?)')
+        .bind(row.id.slice(5), day, row.json, row.rev, made).run();
+      gemaakt++; rev = row.rev;
+    }
+    await env.DB.prepare('delete from backup_team where day < ?').bind(grens()).run();
+  }
+  return gemaakt ? { gemaakt: true, day, rev } : { gemaakt: false, reden: 'geen-gegevens' };
 }
 
 async function handleBackups(request, env) {
   try {
     if (!env.DB || !env.USERS) return reply({ error: 'niet-ingesteld' }, 500);
-    if (!loginOk(request, env)) return reply({ error: 'inloggen' }, 401);
+    const team = loginTeam(request, env);
+    if (!team) return reply({ error: 'inloggen' }, 401);
     await ensureTable(env);
+    const hoofd = team === HOOFDTEAM;
     if (request.method === 'GET') {
       const day = new URL(request.url).searchParams.get('day');
       if (day) {
-        const row = await env.DB.prepare('select day, json, rev, made from backup where day = ?').bind(day).first();
+        const row = hoofd
+          ? await env.DB.prepare('select day, json, rev, made from backup where day = ?').bind(day).first()
+          : await env.DB.prepare('select day, json, rev, made from backup_team where team = ? and day = ?').bind(team, day).first();
         return reply(row || null, row ? 200 : 404);
       }
-      const rs = await env.DB.prepare('select day, rev, made, length(json) as bytes from backup order by day desc').all();
+      const rs = hoofd
+        ? await env.DB.prepare('select day, rev, made, length(json) as bytes from backup order by day desc').all()
+        : await env.DB.prepare('select day, rev, made, length(json) as bytes from backup_team where team = ? order by day desc').bind(team).all();
       return reply({ backups: rs.results || [] });
     }
-    if (request.method === 'POST') return reply(await maakBackup(env));
+    if (request.method === 'POST') return reply(await maakBackup(env, team));
     return reply({ error: 'methode' }, 405);
   } catch (e) {
     return reply({ error: 'server' }, 500);
@@ -79,13 +123,14 @@ async function handleBackups(request, env) {
 async function handleState(request, env) {
   try {
     if (!env.DB || !env.USERS) return reply({ error: 'niet-ingesteld' }, 500);
-    if (!loginOk(request, env)) return reply({ error: 'inloggen' }, 401);
+    const team = loginTeam(request, env);
+    if (!team) return reply({ error: 'inloggen' }, 401);
     await ensureTable(env);
 
-    const id = 'main';
+    const id = rijId(team);
     if (request.method === 'GET') {
       const row = await env.DB.prepare('select json, rev from state where id = ?').bind(id).first();
-      return reply(row || null);
+      return reply(row ? { json: row.json, rev: row.rev, team, label: teamLabel(team) } : { team, label: teamLabel(team) });
     }
     if (request.method === 'PUT') {
       const b = await request.json();
