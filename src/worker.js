@@ -133,6 +133,8 @@ async function handleState(request, env) {
       return reply(row ? { json: row.json, rev: row.rev, team, label: teamLabel(team) } : { team, label: teamLabel(team) });
     }
     if (request.method === 'PUT') {
+      // Een ander team dan JO10-2 mag alleen opslaan met een app die het team kent (voorkomt dat een oude app gegevens van een ander team meeneemt)
+      if (team !== HOOFDTEAM && request.headers.get('x-team') !== team) return reply({ error: 'app-update' }, 426);
       const b = await request.json();
       const base = Number(b.rev) || 0;
       if (typeof b.json !== 'string' || b.json.length > 1500000) return reply({ error: 'ongeldig' }, 400);
