@@ -1147,7 +1147,7 @@ function normalize(s){
       if(!w||!pd(w.mon)) return;
       var m=w.match&&typeof w.match==='object'?w.match:{};
       out.weeks.push({id:String(w.id||uid('w')),mon:monOf(w.mon),days:{di:normDay(w.days&&w.days.di),do:normDay(w.days&&w.days.do)},
-        match:{att:!!m.att,rec:idsArr(m.rec),formation:FORM[m.formation]?m.formation:'3-2',absent:Array.isArray(m.absent)?m.absent.filter(function(x){return typeof x==='string';}):[],schedule:validSchedule(m.schedule)?m.schedule:null}});
+        match:{att:!!m.att,rec:idsArr(m.rec),formation:FORM[m.formation]?m.formation:'3-2',absent:Array.isArray(m.absent)?m.absent.filter(function(x){return typeof x==='string';}):[],schedule:validSchedule(m.schedule)?m.schedule:null,locked:!!m.locked&&validSchedule(m.schedule)}});
     });
   } else if(Array.isArray(s.trainings)){
     s.trainings.forEach(function(t){
@@ -1587,8 +1587,10 @@ function matchHtml(w){
   if(present.length>=FIELD&&keepers===0) h+='<div class="warn">Geen van de aanwezige spelers is als keeper aangemerkt. De computer kiest dan toch iemand voor het doel.</div>';
   if(present.length<FIELD&&P.length) h+='<div class="warn">Voor 6 tegen 6 zijn minstens 6 spelers nodig. Er zijn er nu '+present.length+'.</div>';
   if(P.length) h+=M.att?'<div class="note" style="margin:0">Aanwezigheid vastgelegd in de spelerskaarten.</div><button class="btn wide ghost" data-a="matt">Vastleggen ongedaan maken</button>':'<button class="btn wide ghost" data-a="matt">Leg aanwezigheid vast</button>';
-  h+='<button class="btn wide" data-a="gen"'+(present.length<FIELD?' disabled':'')+'>'+(M.schedule?'Maak een nieuw schema':'Maak wisselschema')+'</button></div>';
-  if(M.schedule) h+=saveBar()+scheduleHtml(w)+fairHtml(w);
+  if(M.schedule&&M.locked) h+='<div class="note" style="margin:0">Dit schema is opgeslagen en vergrendeld.</div><button class="btn wide ghost" data-a="unlock">Schema aanpassen</button></div>';
+  else if(M.schedule&&ui.genAsk===w.id) h+='<div class="warn" style="margin:0">Weet je zeker dat je een nieuw schema wilt genereren? Het huidige schema van deze week wordt vervangen.</div><button class="btn wide danger" data-a="gen">Ja, genereer nieuw schema</button><button class="btn wide ghost" data-a="genno">Annuleer</button></div>';
+  else h+='<button class="btn wide" data-a="'+(M.schedule?'genask':'gen')+'"'+(present.length<FIELD?' disabled':'')+'>Genereer wisselschema</button></div>';
+  if(M.schedule) h+=saveBar()+opstBar()+scheduleHtml(w)+fairHtml(w);
   return h;
 }
 function scheduleHtml(w){
@@ -1631,7 +1633,7 @@ function scheduleHtml(w){
   }
   h+='<td></td></tr></tfoot></table></div>';
   h+='<div class="legend"><span class="chip k">K Keeper</span><span class="chip v">V Verdediger</span><span class="chip v">V+ Aanvallende verdediger</span><span class="chip m">M Midden</span><span class="chip a">A Aanvaller</span><span class="small muted">gestreept = wissel</span></div>';
-  h+='<div class="small muted" style="margin-top:8px">'+(ui.sel&&m[ui.sel.id]?'<b>'+esc(m[ui.sel.id].name)+'</b> staat klaar in periode '+(ui.sel.t+1)+'. Tik op een andere speler in dezelfde periode om te ruilen.':'Tik op twee spelers in dezelfde periode om ze te ruilen.')+'</div>';
+  if(!M.locked) h+='<div class="small muted" style="margin-top:8px">'+(ui.sel&&m[ui.sel.id]?'<b>'+esc(m[ui.sel.id].name)+'</b> staat klaar in periode '+(ui.sel.t+1)+'. Tik op een andere speler in dezelfde periode om te ruilen.':'Tik op twee spelers in dezelfde periode om ze te ruilen.')+'</div>';
   var kOff=0;ids.forEach(function(id){for(var tk=0;tk<T;tk++){if(sc.assign[tk]&&sc.assign[tk][id]==='K'&&!okPos(m[id],'K'))kOff++;}});
   if(kOff) h+='<div class="warn">Een speler staat als keeper terwijl Keeper niet in zijn profiel staat. Maak een nieuw schema.</div>';
   else if(offCount) h+='<div class="warn">'+offCount+' keer staat een speler op een andere positie dan in zijn profiel (gemarkeerd met !). Dat gebeurt alleen als er te weinig spelers voor die positie zijn.</div>';
@@ -1649,6 +1651,87 @@ function scheduleText(w){
   return out.join('\n');
 }
 
+
+function opstCanvas(w){
+  var M=w.match,sc=M.schedule,m=pmap(),ids=sc.ids.filter(function(id){return m[id];}),T=sc.periods;
+  var W=1080,pad=56,gap=24,cw=(W-2*pad-gap)/2,tw=cw-52,FT='bold 84px Impact,"Arial Narrow",sans-serif',FB='bold 31px Arial,Helvetica,sans-serif',FL='bold 22px Arial,Helvetica,sans-serif',FW='31px Arial,Helvetica,sans-serif';
+  var c=document.createElement('canvas'),x=c.getContext('2d');
+  function wrap(txt,font){x.font=font;var wd=txt.split(' '),ln=[],cur='';wd.forEach(function(q){var t=cur?cur+' '+q:q;if(x.measureText(t).width>tw&&cur){ln.push(cur);cur=q;}else cur=t;});if(cur)ln.push(cur);return ln;}
+  var G=[['Keeper',['K']],['Verdediger',['V','VA']],['Middenvelder',['M']],['Aanvaller',['A']]],cards=[],t;
+  for(t=0;t<T;t++){
+    var rows=[];
+    G.forEach(function(g){
+      var n=[];g[1].forEach(function(k){ids.forEach(function(id){if(sc.assign[t]&&sc.assign[t][id]===k)n.push(m[id].name);});});
+      if(n.length) rows.push({l:g[0],ln:wrap(n.join(', '),FB),f:FB});
+    });
+    var b=ids.filter(function(id){return sc.assign[t]&&!sc.assign[t][id];}).map(function(id){return m[id].name;});
+    rows.push({l:'Wissel',ln:wrap(b.length?b.join(', '):'niemand',FW),f:FW});
+    var h=20+56+14+14;rows.forEach(function(r){h+=26+r.ln.length*40+10;});
+    cards.push({rows:rows,h:h,t:t});
+  }
+  var rowsH=[],i;for(i=0;i<T;i+=2) rowsH.push(Math.max(cards[i].h,cards[i+1]?cards[i+1].h:0));
+  var top=48+190+28,H=top+rowsH.reduce(function(a,b){return a+b+gap;},0)-gap+70;if(H<1350)H=1350;
+  c.width=W;c.height=H;
+  x.fillStyle='#F2CF45';x.fillRect(0,0,W,H);x.fillStyle='#0A0804';x.textBaseline='alphabetic';
+  x.font=FT;x.fillText('RKVV WILHELMINA',pad,48+78);x.fillText(String(sync.label||'JO10-2').toUpperCase(),pad,48+164);
+  x.font='bold 34px Arial,Helvetica,sans-serif';x.textAlign='right';x.fillText('Opstelling',W-pad,48+110);x.fillText(fmtDay(dayDate(w,'za')),W-pad,48+152);x.textAlign='left';
+  x.fillRect(pad,48+190-8,W-2*pad,8);
+  function rr(px,py,pw,ph,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+pw,py,px+pw,py+ph,r);x.arcTo(px+pw,py+ph,px,py+ph,r);x.arcTo(px,py+ph,px,py,r);x.arcTo(px,py,px+pw,py,r);x.closePath();}
+  var y=top;
+  for(i=0;i<T;i++){
+    var cx=pad+(i%2)*(cw+gap),cy=y,ch=rowsH[Math.floor(i/2)],cd=cards[i];
+    x.fillStyle='#0A0804';rr(cx+8,cy+8,cw,ch,22);x.fill();
+    x.fillStyle='#fff';rr(cx,cy,cw,ch,22);x.fill();x.lineWidth=6;x.strokeStyle='#0A0804';x.stroke();
+    x.font='bold 40px Impact,"Arial Narrow",sans-serif';var ttl='HELFT '+(i+1),pw=x.measureText(ttl).width+36;
+    x.fillStyle='#0A0804';rr(cx+26,cy+20,pw,56,10);x.fill();x.fillStyle='#F2CF45';x.fillText(ttl,cx+44,cy+20+42);
+    var ry=cy+20+56+14;
+    cd.rows.forEach(function(r){
+      x.fillStyle='#6b5a14';x.font=FL;x.fillText(r.l.toUpperCase(),cx+26,ry+20);
+      x.fillStyle=(r.l==='Wissel')?'#444':'#0A0804';x.font=r.f;
+      r.ln.forEach(function(q,j){x.fillText(q,cx+26,ry+26+30+j*40-4);});
+      ry+=26+r.ln.length*40+10;
+    });
+    if(i%2===1||i===T-1) y+=ch+gap;
+  }
+  x.fillStyle='#0A0804';x.font='bold 24px Arial,Helvetica,sans-serif';x.textAlign='right';x.fillText('rkvvwilhelmina.nl',W-pad,H-26);x.textAlign='left';
+  return c;
+}
+function jpgToPdf(u8,iw,ih){
+  var pw=595,ph=842,mw=555,mh=mw*ih/iw;if(mh>790){mh=790;mw=mh*iw/ih;}
+  var x0=(pw-mw)/2,y0=ph-mh-26,enc=new TextEncoder(),parts=[],off=[],len=0;
+  function add(d){if(typeof d==='string')d=enc.encode(d);parts.push(d);len+=d.length;}
+  function obj(n,body){off[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n');}
+  add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  off[4]=len;add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+iw+' /Height '+ih+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+u8.length+' >>\nstream\n');add(u8);add('\nendstream\nendobj\n');
+  var cs='q '+mw.toFixed(2)+' 0 0 '+mh.toFixed(2)+' '+x0.toFixed(2)+' '+y0.toFixed(2)+' cm /Im0 Do Q';
+  obj(5,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  var xr=len,i,t='xref\n0 6\n0000000000 65535 f \n';
+  for(i=1;i<=5;i++) t+=('0000000000'+off[i]).slice(-10)+' 00000 n \n';
+  add(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+  var out=new Uint8Array(len),p=0;parts.forEach(function(d){out.set(d,p);p+=d.length;});
+  return out;
+}
+function opstFile(w,kind,cb){
+  var cv=opstCanvas(w),nm='Opstelling '+String(sync.label||'JO10-2')+' '+fmtDay(dayDate(w,'za'));
+  nm=nm.replace(/[^A-Za-z0-9 .\-]/g,'').replace(/\s+/g,' ').trim();
+  cv.toBlob(function(b){
+    if(!b){toast('Plaatje maken lukt hier niet');return;}
+    if(kind==='jpg'){cb(new File([b],nm+'.jpg',{type:'image/jpeg'}));return;}
+    var fr2=new FileReader();fr2.onload=function(){var u8=jpgToPdf(new Uint8Array(fr2.result),cv.width,cv.height);cb(new File([u8],nm+'.pdf',{type:'application/pdf'}));};fr2.readAsArrayBuffer(b);
+  },'image/jpeg',0.92);
+}
+function opstGo(w,kind){
+  opstFile(w,kind,function(f){
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:f.name}).catch(function(){});return;}}catch(e){}
+    var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500);toast('Bewaard als '+(kind==='jpg'?'JPG':'PDF'));
+  });
+}
+function opstBar(){
+  return '<div class="card stack"><div class="small"><b>Opstelling delen</b>: een plaatje met per helft wie waar staat.</div><button class="btn wide" data-a="oshare">Deel opstelling (JPG)</button><button class="btn wide ghost" data-a="opdf">Bewaar als PDF</button></div>';
+}
 function saveBar(){
   return '<div class="card savebar"><div class="small">'+(ui.savedAt?'<b>Opgeslagen</b> om '+esc(ui.savedAt)+'.':'Wijzigingen worden vanzelf bewaard. Tik op Opslaan om het zeker te weten.')+'</div><button class="btn" data-a="savesched">Opslaan</button></div>';
 }
@@ -2281,8 +2364,12 @@ document.addEventListener('click',function(ev){
     closeSheet();changed();break;
   case 'pres':{if(!cw)break;var ab=cw.match.absent,ix2=ab.indexOf(id);if(ix2>-1)ab.splice(ix2,1);else ab.push(id);ui.sel=null;changed();break;}
   case 'form':if(cw){cw.match.formation=t.getAttribute('data-v');persist();render();}break;
-  case 'gen':ui.sel=null;if(cw&&generate(cw)){changed();}break;
+  case 'genask':ui.genAsk=cw?cw.id:null;render();break;
+  case 'genno':ui.genAsk=null;render();break;
+  case 'unlock':if(cw){cw.match.locked=false;ui.savedAt='';ui.sel=null;changed();toast('Schema kan weer worden aangepast');}break;
+  case 'gen':ui.sel=null;ui.genAsk=null;if(cw&&cw.match.locked)break;if(cw&&generate(cw)){cw.match.locked=false;changed();}break;
   case 'cell':{
+    if(cw&&cw.match.locked){toast('Het schema is vergrendeld. Tik op Schema aanpassen.');break;}
     var tt=+t.getAttribute('data-t'),as=cw.match.schedule.assign;
     if(ui.sel&&ui.sel.t===tt&&ui.sel.id!==id){var x=as[tt][ui.sel.id],y=as[tt][id],pm=pmap(),bad=null;
       if(y==='K'&&pm[ui.sel.id]&&!has(pm[ui.sel.id],'K'))bad=pm[ui.sel.id];
@@ -2292,6 +2379,8 @@ document.addEventListener('click',function(ev){
     else if(ui.sel&&ui.sel.t===tt&&ui.sel.id===id){ui.sel=null;render();}
     else{ui.sel={id:id,t:tt};render();}
     break;}
+  case 'oshare':if(cw)opstGo(cw,'jpg');break;
+  case 'opdf':if(cw)opstGo(cw,'pdf');break;
   case 'copysched':if(cw)copyText(scheduleText(cw));break;
   case 'work':{var wv=+t.getAttribute('data-v');if(wv>=0&&wv<4&&wv!==workIdx()){setWork(wv);render();window.scrollTo(0,0);}break;}
   case 'arch':ui.arch=(ui.arch===id)?null:id;render();break;
@@ -2334,7 +2423,7 @@ document.addEventListener('click',function(ev){
     if(!tw){toast(state.weeks.length?'Kies eerst een week':'Maak eerst een week');ui.tab='weken';render();window.scrollTo(0,0);break;}
     if(ui.day==='za')ui.day='di';
     tw.days[ui.day].items.push({ex:id,min:EXM[id].min});persist();render();toast('Toegevoegd aan '+DAYN[ui.day].toLowerCase()+' ('+weekTitle(tw).toLowerCase()+')');break;}
-  case 'savesched':{clearTimeout(saveTimer);doSave();var dn=new Date();ui.savedAt=pad2(dn.getHours())+':'+pad2(dn.getMinutes());toast('Opgeslagen');render();break;}
+  case 'savesched':{if(cw&&cw.match.schedule)cw.match.locked=true;ui.sel=null;ui.genAsk=null;clearTimeout(saveTimer);doSave();var dn=new Date();ui.savedAt=pad2(dn.getHours())+':'+pad2(dn.getMinutes());toast('Opgeslagen');render();break;}
   case 'kopie':bewaarKopie();break;
   case 'rsno':ui.restore=null;ui.restoreErr='';render();break;
   case 'rsyes':{if(!ui.restore)break;ui.undo=JSON.stringify(state);try{localStorage.setItem('wil-voor-terugzetten',ui.undo);}catch(e){}state=ui.restore.state;ui.restore=null;ui.restoreErr='';changed();toast('Kopie teruggezet');break;}
