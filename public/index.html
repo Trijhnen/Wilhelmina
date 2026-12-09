@@ -1108,17 +1108,39 @@ function normArchive(a){
     return {id:String(e.id||uid('a')),label:String(e.label||'Seizoen').slice(0,40),from:pd(e.from)?e.from:'',to:pd(e.to)?e.to:'',t:+e.t||0,prof:pr};
   });
 }
+var MIG=1,workI=null,ovI=null;
+function curIdxOf(S){
+  var t=ds(new Date()),i,last=-1;
+  for(i=0;i<4;i++){if(!seasonSet(S[i]))continue;last=i;if(t>=S[i].from&&t<=S[i].to)return i;}
+  for(i=0;i<4;i++){if(seasonSet(S[i])&&S[i].from>t)return i;}
+  return last;
+}
+function workIdx(S){
+  if(workI==null){var v=-1;try{v=parseInt(localStorage.getItem('wil-work'),10);}catch(e){}
+    if(v>=0&&v<4)workI=v;}
+  if(workI!=null)return workI;
+  var c=curIdxOf(S||state.seasons);return c<0?0:c;
+}
+function normProf(q){
+  q=q&&typeof q==='object'?q:{};
+  var pos=Array.isArray(q.pos)?q.pos.filter(function(x){return POS[x];}):[];
+  var main=pos.indexOf(q.main)>-1?q.main:(pos[0]||'');
+  var r=Number(q.rating); if(!isFinite(r)) r=6;
+  return {rating:Math.min(10,Math.max(1,r)),pos:pos,main:main,foot:(q.foot==='R'||q.foot==='L')?q.foot:'',note:String(q.note||''),ok:q.ok!==false};
+}
 function normalize(s){
   s=s&&typeof s==='object'?s:{};
-  var oldV=s.v||1,d=defaults();
+  var oldV=s.v||1,d=defaults(),seas=normSeasons(s.seasons),W=workIdx(seas);
+  try{if(Array.isArray(s.players)&&s.players.some(function(p){return p&&!p.prof;})&&!localStorage.getItem('wil-voor-seizoenen'))localStorage.setItem('wil-voor-seizoenen',JSON.stringify(s));}catch(e){}
   var out={v:4,example:!!s.example,by:(s.by&&typeof s.by.n==='string')?{n:s.by.n.slice(0,40),t:+s.by.t||0}:null,
     players:Array.isArray(s.players)?s.players.map(function(p){
-      var pos=Array.isArray(p.pos)?p.pos.filter(function(x){return POS[x];}):[];
-      var main=pos.indexOf(p.main)>-1?p.main:(pos[0]||'');
-      var r=Number(p.rating); if(!isFinite(r)) r=6;
-      return {id:String(p.id||uid('p')),name:String(p.name||'Naam onbekend'),rating:Math.min(10,Math.max(1,r)),pos:pos,main:main,foot:(p.foot==='R'||p.foot==='L')?p.foot:'',note:String(p.note||''),ok:p.ok!==false};
+      var pr={};
+      if(p.prof&&typeof p.prof==='object'){[0,1,2,3].forEach(function(k){if(p.prof[k]&&typeof p.prof[k]==='object')pr[k]=normProf(p.prof[k]);});}
+      else pr[MIG]=normProf(p);
+      var cur=pr[W]||normProf({ok:false});
+      return {id:String(p.id||uid('p')),name:String(p.name||'Naam onbekend'),rating:cur.rating,pos:cur.pos.slice(),main:cur.main,foot:cur.foot,note:cur.note,ok:cur.ok,prof:pr};
     }):[],
-    weeks:[],lib:normLib(s.lib),seasons:normSeasons(s.seasons),live:normLive(s.live),archive:normArchive(s.archive)};
+    weeks:[],lib:normLib(s.lib),seasons:seas,live:normLive(s.live),archive:normArchive(s.archive)};
   if(oldV<2&&!out.players.some(function(p){return p.name.toLowerCase()==='kyan';})&&(s.players||[]).length) out.players.push({id:uid('p'),name:'Kyan',rating:6,pos:[],main:'',foot:'',note:''});
   if(Array.isArray(s.weeks)){
     s.weeks.forEach(function(w){
@@ -1138,6 +1160,7 @@ function normalize(s){
     });
   }
   out.weeks.sort(function(a,b){return a.mon.localeCompare(b.mon);});
+  ovI=W;
   return out;
 }
 var state;
@@ -1258,9 +1281,12 @@ function codeFor(p,s){
 var docRef=null,saveTimer=null,lastJson='';
 function setStatus(t){document.getElementById('status').textContent=t;}
 var dirty=false;
-function persist(){dirty=true;try{localStorage.setItem('wil-dirty','1');}catch(e){}clearTimeout(saveTimer);setStatus('Opslaan…');saveTimer=setTimeout(doSave,500);}
+function stash(){var W=(ovI!=null)?ovI:workIdx();state.players.forEach(function(p){if(!p.prof)p.prof={};p.prof[W]={rating:p.rating,pos:p.pos.slice(),main:p.main,foot:p.foot||'',note:p.note||'',ok:p.ok!==false};});}
+function setWork(i){stash();workI=i;try{localStorage.setItem('wil-work',String(i));}catch(e){}state=normalize(JSON.parse(JSON.stringify(state)));ui.sSel=i;ui.newDate='';}
+function persist(){stash();dirty=true;try{localStorage.setItem('wil-dirty','1');}catch(e){}clearTimeout(saveTimer);setStatus('Opslaan…');saveTimer=setTimeout(doSave,500);}
 function localSave(j){try{localStorage.setItem('jo10-trainer',j);}catch(e){}}
 function doSave(){
+  stash();
   if(sync.cfg&&sync.user) state.by={n:sync.user,t:Date.now()};
   var json=JSON.stringify(state);
   localSave(json);
@@ -1311,6 +1337,10 @@ function mergeStates(mine,theirs,base){
   o.live=(base&&base.live&&same(mine.live,base.live))?theirs.live:mine.live;
   o.archive=unionById(mine.archive||[],theirs.archive||[],(base&&base.archive)||[]);
   o.players=unionById(mine.players,theirs.players,base&&base.players);
+  var tmap={},bmap={};theirs.players.forEach(function(x){tmap[x.id]=x;});((base&&base.players)||[]).forEach(function(x){bmap[x.id]=x;});
+  o.players.forEach(function(p){var t=tmap[p.id],b=bmap[p.id];if(!t)return;var pr={};
+    [0,1,2,3].forEach(function(k){var a=(p.prof||{})[k],c=(t.prof||{})[k],e=(b&&b.prof)?b.prof[k]:undefined,v=(e!==undefined&&same(a,e))?c:a;if(v===undefined)v=c;if(v!==undefined)pr[k]=v;});
+    p.prof=pr;});
   o.weeks=unionById(mine.weeks,theirs.weeks,base&&base.weeks);
   var ml=normLib(mine.lib),tl=normLib(theirs.lib),bl=base?normLib(base.lib):{fav:[],edit:{},own:[]};
   o.lib={fav:ml.fav.concat(tl.fav.filter(function(x){return ml.fav.indexOf(x)<0&&bl.fav.indexOf(x)<0;})),edit:{},own:unionById(ml.own,tl.own,bl.own)};
@@ -1502,43 +1532,22 @@ function statHtml(P){
   var rows=P.map(function(p){var o=pStats(p.id);return '<tr><th scope="row" style="text-align:left;font:700 16px var(--fb)">'+esc(p.name)+'</th><td>'+o.trp+' van '+o.tr+'</td><td>'+o.map+' van '+o.ma+'</td><td>'+fr(o.min)+'</td></tr>';}).join('');
   return '<div class="card stack"><div class="tblwrap"><table class="tbl stt"><thead><tr><th></th><th scope="col">Training</th><th scope="col">Wedstrijd</th><th scope="col">Minuten</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="hint">Aanwezigheid leg je vast bij Wekelijks schema, per training en wedstrijd. Gespeelde minuten komen uit het wisselschema van weken die voorbij zijn of waarvan de aanwezigheid is vastgelegd. Tik op Configuratie en dan op een speler voor de details.</div></div>';
 }
-function nsSeasonHtml(){
-  var P=state.players,nOk=P.filter(function(p){return p.ok!==false;}).length,L=state.live,ci=curSeasonIdx(),rg=liveRange();
-  if(L.idx==null&&ci>=0){L.idx=ci;L.label='Seizoen '+(ci+1)+' ('+state.seasons[ci].from.slice(0,4)+')';persist();rg=liveRange();}
-  var pct=P.length?Math.round(nOk*100/P.length):0,bad=P.length&&nOk<P.length,anySet=state.seasons.some(seasonSet);
-  var h='<div class="card stack" style="margin-bottom:12px"><div class="small muted">Huidig seizoen</div><div class="exname" style="font-size:20px">'+esc(L.label)+'</div>'
-   +(rg?'<div class="small">'+esc(fmtD(rg.from))+' t/m '+esc(fmtD(rg.to))+'</div>':'<div class="small"><b style="color:#B8453F">!</b> '+(anySet?'Vandaag valt in geen ingevuld seizoen.':'Nog geen seizoendatums ingevuld.')+'</div>')
-   +'<div class="small">'+(bad?'<b style="color:#B8453F">!</b> ':'')+'Spelers: '+nOk+' van '+P.length+' ingevuld</div>'
-   +'<div style="height:8px;background:#eee;border:1px solid var(--zwart);border-radius:4px"><div style="height:100%;width:'+pct+'%;background:var(--geel-d)"></div></div>';
-  if(bad) h+='<button class="btn wide" data-a="tab" data-v="spelers">Spelers invullen</button>';
-  if(ci>=0&&L.idx!=null&&ci!==L.idx){
-    if(ui.ns){
-      h+='<div class="warn" style="margin:0">Het is nu Seizoen '+(ci+1)+'. De cijfers, posities, voet en notities van <b>'+esc(L.label)+'</b> gaan naar het archief. Daarna begin je met lege profielen. De spelers zelf en alle weken blijven staan. Een wisselschema maken kan pas als de aanwezige spelers weer zijn ingevuld.</div>'
-       +'<button class="btn wide" data-a="nsgo">Ja, start Seizoen '+(ci+1)+'</button><button class="btn wide ghost" data-a="nsno">Annuleer</button>';
-    } else {
-      var sc=state.seasons[ci],nuTxt=(ds(new Date())<sc.from)?'Seizoen '+(ci+1)+' begint op '+esc(fmtD(sc.from))+' (t/m '+esc(fmtD(sc.to))+').':'Het is nu Seizoen '+(ci+1)+' ('+esc(fmtD(sc.from))+' t/m '+esc(fmtD(sc.to))+').';
-      if(L.idx>ci) h+='<div class="note" style="margin:0">'+nuTxt+' Hierboven staat <b>'+esc(L.label)+'</b>, dat is een later seizoen. Met de knop hieronder zet je het huidige seizoen op Seizoen '+(ci+1)+'. De profielen van de spelers blijven dan precies zoals ze zijn.</div><button class="btn wide" data-a="nsfix">Zet huidig seizoen op Seizoen '+(ci+1)+'</button>';
-      else h+='<div class="note" style="margin:0">'+nuTxt+' Start dit seizoen om de profielen van het vorige seizoen te archiveren en opnieuw in te vullen.</div><button class="btn wide" data-a="nsopen">Start Seizoen '+(ci+1)+'</button><button class="btn wide ghost" data-a="nsfix">Alleen de naam aanpassen (profielen blijven)</button>';
-    }
-  }
-  h+='<button class="btn wide ghost" data-a="seedit">'+(ui.seEdit?'Sluit seizoendatums':(anySet?'Seizoendatums aanpassen':'Seizoendatums invullen'))+'</button>';
-  if(ui.seEdit) h+=statSeasonEdit();
+function workBar(){
+  var W=workIdx(),S=state.seasons,h='<div class="chips throw" style="margin:0 0 8px">';
+  for(var i=0;i<4;i++) h+='<button class="chip'+(W===i?' on':'')+'" data-a="work" data-v="'+i+'" aria-pressed="'+(W===i)+'">Seizoen '+(i+1)+(inNow(i)?' · nu':'')+(!seasonSet(S[i])?' <b style="color:#B8453F">!</b>':'')+'</button>';
   return h+'</div>';
 }
-function archHtml(){
-  if(!state.archive.length) return '';
-  var nm={};state.players.forEach(function(p){nm[p.id]=p.name;});
-  var h='<h2 class="sub">Archief</h2><div class="stack">';
-  state.archive.slice().reverse().forEach(function(e){
-    var open=ui.arch===e.id,ids=Object.keys(e.prof);
-    h+='<div class="card stack"><button class="btn wide ghost" data-a="arch" data-id="'+esc(e.id)+'" aria-expanded="'+open+'">'+esc(e.label)+(e.from&&e.to?' · '+esc(fmtD(e.from))+' t/m '+esc(fmtD(e.to)):'')+(open?' ▲':' ▼')+'</button>';
-    if(open){
-      h+='<div class="tblwrap"><table class="mk"><thead><tr><th>Speler</th><th>Cijfer</th><th>Posities</th></tr></thead><tbody>'+ids.map(function(k){var q=e.prof[k];return {k:k,q:q,n:nm[k]||q.n||'Onbekend'};}).sort(function(a,b){return a.n.localeCompare(b.n);}).map(function(o){return '<tr><td>'+esc(o.n)+'</td><td>'+(o.q.ok?fr(o.q.rating):'–')+'</td><td style="font-size:13px;font-weight:600">'+(o.q.pos.length?esc(o.q.pos.map(function(x){return POS[x];}).join(', ')):'–')+'</td></tr>';}).join('')+'</tbody></table></div>';
-      var notes=ids.filter(function(k){return e.prof[k].note;});
-      if(notes.length) h+='<div class="small muted">'+notes.map(function(k){return '<b>'+esc(nm[k]||e.prof[k].n)+':</b> '+esc(e.prof[k].note);}).join('<br>')+'</div>';
-    }
-    h+='</div>';
-  });
+function nsSeasonHtml(){
+  var P=state.players,nOk=P.filter(function(p){return p.ok!==false;}).length,W=workIdx(),ci=curSeasonIdx(),rg=liveRange(),anySet=state.seasons.some(seasonSet);
+  var pct=P.length?Math.round(nOk*100/P.length):0,bad=P.length&&nOk<P.length;
+  var h='<div class="card stack" style="margin-bottom:12px"><div class="small muted">Je werkt in</div>'+workBar()+'<div class="exname" style="font-size:20px">Seizoen '+(W+1)+'</div>'
+   +(rg?'<div class="small">'+esc(fmtD(rg.from))+' t/m '+esc(fmtD(rg.to))+(inNow(W)?'':(ds(new Date())<rg.from?' · begint nog':' · is voorbij'))+'</div>':'<div class="small"><b style="color:#B8453F">!</b> '+(anySet?'Dit seizoen heeft nog geen datums.':'Nog geen seizoendatums ingevuld.')+'</div>')
+   +'<div class="small">'+(bad?'<b style="color:#B8453F">!</b> ':'')+'Spelers: '+nOk+' van '+P.length+' ingevuld voor dit seizoen</div>'
+   +'<div style="height:8px;background:#eee;border:1px solid var(--zwart);border-radius:4px"><div style="height:100%;width:'+pct+'%;background:var(--geel-d)"></div></div>';
+  if(bad) h+='<button class="btn wide" data-a="tab" data-v="spelers">Spelers invullen</button>';
+  if(ci>=0&&inNow(ci)&&ci!==W) h+='<div class="note" style="margin:0">Vandaag valt in Seizoen '+(ci+1)+'.</div><button class="btn wide ghost" data-a="work" data-v="'+ci+'">Ga naar Seizoen '+(ci+1)+'</button>';
+  h+='<button class="btn wide ghost" data-a="seedit">'+(ui.seEdit?'Sluit seizoendatums':(anySet?'Seizoendatums aanpassen':'Seizoendatums invullen'))+'</button>';
+  if(ui.seEdit) h+=statSeasonEdit();
   return h+'</div>';
 }
 function viewSpelers(){
@@ -1546,7 +1555,7 @@ function viewSpelers(){
   var h='<h1 class="kop">Spelers</h1>';
   if(state.example) h+='<div class="note">Dit zijn voorbeeldspelers. Pas ze aan of <button class="link" data-a="clear">verwijder alle voorbeeldspelers</button>.</div>';
   var nOk=P.filter(function(p){return p.ok!==false;}).length;
-  h+='<div class="card stack" style="margin-bottom:12px"><div class="exname">'+esc(state.live.label)+'</div><div class="small">'+(P.length&&nOk<P.length?'<b style="color:#B8453F">!</b> '+nOk+' van '+P.length+' spelers ingevuld voor dit seizoen.':(P.length?'Alle '+P.length+' spelers zijn ingevuld voor dit seizoen.':'Voeg spelers toe voor dit seizoen.'))+'</div><button class="btn wide ghost" data-a="tab" data-v="start">Nieuw seizoen starten: naar Start</button></div>';
+  h+='<div class="card stack" style="margin-bottom:12px"><div class="small muted">Je werkt in</div>'+workBar()+'<div class="small">'+(P.length&&nOk<P.length?'<b style="color:#B8453F">!</b> '+nOk+' van '+P.length+' spelers ingevuld voor Seizoen '+(workIdx()+1)+'.':(P.length?'Alle '+P.length+' spelers zijn ingevuld voor Seizoen '+(workIdx()+1)+'.':'Voeg spelers toe. Ze staan in alle seizoenen.'))+'</div><div class="small muted">De spelers zijn in elk seizoen dezelfde. Cijfer, posities, voet en notitie vul je per seizoen in.</div></div>';
   h+='<div style="margin-bottom:12px"><button class="btn wide ghost" data-a="tab" data-v="stat">Cijfers per speler: naar Statistiek</button></div>';
   h+='<div class="stack">';
   if(!P.length) h+='<div class="card empty"><p>Er staan nog geen spelers in de lijst.</p><button class="btn" data-a="add">Speler toevoegen</button></div>';
@@ -1556,7 +1565,7 @@ function viewSpelers(){
   });
   h+='</div>';
   if(P.length) h+='<div style="margin-top:14px"><button class="btn wide" data-a="add">Speler toevoegen</button></div>';
-  return h+archHtml();
+  return h;
 }
 function matchHtml(w){
   var M=w.match,s=M,P=state.players.slice().sort(byName);
@@ -1864,7 +1873,7 @@ function dayCard(w,k){
   h+='<button class="btn wide" data-a="tab" data-v="oefeningen">Oefening toevoegen</button>';
   return h+'</div>';
 }
-function liveRange(){var L=state.live;return (L&&L.idx!=null&&seasonSet(state.seasons[L.idx]))?state.seasons[L.idx]:null;}
+function liveRange(){var r=state.seasons[workIdx()];return seasonSet(r)?r:null;}
 function monInSeason(m){var r=liveRange();return !r||(addDays(m,5)>=r.from&&addDays(m,1)<=r.to);}
 function mondayOpts(){
   var have={},o='',i,m0=monOf(todayStr()),r=liveRange();state.weeks.forEach(function(x){have[x.mon]=1;});
@@ -1877,8 +1886,8 @@ function viewWeken(){
   var w=curWeek(),h='';
   if(!w){
     var today=todayStr();
-    h+='<h1 class="kop">Wekelijks schema</h1><div class="card stack"><div class="field" style="margin:0"><label for="w-date">Kies de maandag van de nieuwe week</label><select class="input" id="w-date" data-f="wdate"><option value="">Kies een maandag</option>'+mondayOpts()+'</select></div>';
-    var lr=liveRange();h+='<div class="hint" style="margin:0">'+(lr?'Je kunt weken maken binnen '+esc(state.live.label)+': '+esc(fmtD(lr.from))+' t/m '+esc(fmtD(lr.to))+'.':'<b>!</b> Het huidige seizoen heeft nog geen datums. Zet ze bij Start, dan kun je alleen weken binnen het seizoen maken.')+'</div>';
+    h+='<h1 class="kop">Wekelijks schema</h1><div class="card stack"><div class="small muted">Je werkt in</div>'+workBar()+'<div class="field" style="margin:0"><label for="w-date">Kies de maandag van de nieuwe week</label><select class="input" id="w-date" data-f="wdate"><option value="">Kies een maandag</option>'+mondayOpts()+'</select></div>';
+    var lr=liveRange();h+='<div class="hint" style="margin:0">'+(lr?'Je kunt weken maken binnen '+'Seizoen '+(workIdx()+1)+': '+esc(fmtD(lr.from))+' t/m '+esc(fmtD(lr.to))+'.':'<b>!</b> Dit seizoen heeft nog geen datums. Zet ze bij Start, dan kun je alleen weken binnen het seizoen maken.')+'</div>';
     h+='<div class="hint" style="margin:0">Elke week heeft twee trainingen (dinsdag en donderdag) en een wedstrijd op zaterdag. Het wisselschema voor zaterdag houdt rekening met de vorige weken.</div>';
     h+='<button class="btn wide" data-a="wnew"'+(ui.newDate?'':' disabled')+'>Maak week</button></div>';
     var up=state.weeks.filter(function(x){return !isPastWeek(x);}),past=state.weeks.filter(isPastWeek).reverse();
@@ -1942,7 +1951,7 @@ function viewStart(){
 var HELP={
  start:[['Start',[
   'Bovenaan zie je de eerstvolgende training of wedstrijd, met de oefeningen of de stand van het wisselschema. Tik op "Open training" of "Open wedstrijd" om er direct heen te gaan.',
-  'Daaronder staat het huidige seizoen. Met "Seizoendatums invullen" vul je de begin- en einddatum van de vier seizoenen in. De app kijkt naar de datum van vandaag om te weten in welk seizoen jullie zitten. Begint een nieuw seizoen, dan verschijnt de knop "Start Seizoen ...". Daarmee gaan de cijfers, posities en notities van het vorige seizoen naar het archief bij Spelers en beginnen alle spelers leeg. Spelers en weken blijven staan.',
+  'Daaronder staat het huidige seizoen. Met "Seizoendatums invullen" vul je de begin- en einddatum van de vier seizoenen in. De app kijkt naar de datum van vandaag om te weten in welk seizoen jullie zitten. Bovenaan kies je in welk seizoen je werkt. Je kunt ook alvast in een volgend seizoen werken: profielen invullen en weken maken. Valt vandaag in een ander seizoen, dan staat daar een knop om erheen te gaan. De spelers zijn in alle seizoenen dezelfde. Elk seizoen heeft eigen cijfers, posities en notities, en begint leeg.',
   'Eronder staan de onderdelen Spelers, Wekelijks schema en Oefeningen.',
   'Rechtsboven zie je of alles is opgeslagen. Tik erop om in of uit te loggen.',
   'Met het vraagteken rechtsboven krijg je uitleg bij elk scherm.']]],
@@ -1954,9 +1963,9 @@ var HELP={
   'Zijn er twee keepers aanwezig, dan keept de ene de eerste helft (periode 1 en 2) en de andere de tweede helft (periode 3 en 4). Wie eerst keept, wisselt elke week. Je kunt het ook zelf vastleggen in de notitie, bijvoorbeeld "keeper helft 1 en 2" bij de ene keeper en "keeper helft 3 en 4" bij de andere. Ook "keeper eerste helft" en "keeper tweede helft" werken. Onder de notitie zie je wat de app heeft begrepen.',
   'De cijfers per speler (aanwezigheid, minuten en wissel) staan nu bij Statistiek. Tik op de knop bovenaan om er heen te gaan.',
   'De aanwezigheid zelf leg je vast bij Schema. Met "Speler toevoegen" onderaan de lijst voeg je een nieuwe speler toe.',
-  'Elk seizoen vul je de profielen opnieuw in. Een nieuw seizoen start je op Start. Zolang een speler een uitroepteken heeft, kun je geen wisselschema maken waarin hij meedoet.']]],
+  'Kies bovenaan het seizoen waarin je werkt. Elk seizoen heeft eigen profielen en begint leeg. Zolang een speler een uitroepteken heeft, kun je geen wisselschema maken waarin hij meedoet.']]],
  weken:[['Wekelijks schema',[
-  'Kies bij "Maak week" de maandag van de week. Je kunt alleen weken maken binnen het huidige seizoen (de datums zet je bij Start). Bestaande weken blijven altijd staan. Je krijgt dan Training dinsdag, Training donderdag en Wedstrijddag.',
+  'Kies bij "Maak week" de maandag van de week. Je maakt weken binnen het seizoen waarin je werkt (kies dat bovenaan; de datums zet je bij Start). Bestaande weken blijven altijd staan. Je krijgt dan Training dinsdag, Training donderdag en Wedstrijddag.',
   'Open een week en tik bovenin op een dag. Bij een training zie je de gekozen oefeningen. Met de pijlen verschuif je een oefening, met het kruisje haal je hem weg. Met "Bekijk oefening" zie je de tekening en uitleg.',
   'Bovenaan staat de aanwezigheid, daaronder de oefeningen. Tik op een naam om iemand afwezig te zetten en tik daarna op "Leg aanwezigheid vast". Dan komt het in de Statistiek.',
   'Bij Wedstrijddag geef je aan wie er aanwezig is, kies je de opstelling en maak je het wisselschema voor 6 tegen 6 met 4 periodes van 12,5 minuut. Ook hier leg je de aanwezigheid vast, zodat het in de statistieken komt.',
@@ -2067,11 +2076,8 @@ function seasonRange(i){
   if(i<0){var f='',t='';S.forEach(function(x){if(!seasonSet(x))return;if(!f||x.from<f)f=x.from;if(!t||x.to>t)t=x.to;});return f?{from:f,to:t}:null;}
   return seasonSet(S[i])?S[i]:null;
 }
-function curSeasonIdx(){
-  var t=ds(new Date()),S=state.seasons,first=-1;
-  for(var i=0;i<4;i++){if(!seasonSet(S[i]))continue;if(first<0)first=i;if(t>=S[i].from&&t<=S[i].to)return i;}
-  return first;
-}
+function curSeasonIdx(){return curIdxOf(state.seasons);}
+function inNow(i){var S=state.seasons[i],t=ds(new Date());return seasonSet(S)&&t>=S.from&&t<=S.to;}
 function seasonsMissing(){return state.seasons.filter(function(x){return !seasonSet(x);}).length;}
 function statCalc(i){
   var r=seasonRange(i),P={},tr=0,mt=0,th={},today=todayStr();
@@ -2114,7 +2120,7 @@ function statSeasonEdit(){
 }
 function viewStat(){
   if(!state.seasons) state.seasons=normSeasons(null);
-  var S=state.seasons,miss=seasonsMissing(),sel=(ui.sSel==null)?curSeasonIdx():ui.sSel;
+  var S=state.seasons,miss=seasonsMissing(),sel=(ui.sSel==null)?workIdx():ui.sSel;
   if(sel>3)sel=-1;
   var st=statCalc(sel),r=st.r,h='<h1 class="kop">Statistiek</h1>';
   if(miss) h+='<div class="warn" style="margin-bottom:12px"><b>!</b> '+(miss===4?'Er zijn nog geen seizoenen ingevuld.':miss+(miss===1?' seizoen heeft':' seizoenen hebben')+' nog geen datum.')+' Vul de begin- en einddatum in, anders tellen die trainingen en wedstrijden niet mee. <div style="margin-top:8px"><button class="btn sm ghost" data-a="seedit">Datums invullen</button></div></div>';
@@ -2159,10 +2165,6 @@ function viewStat(){
     var pv=statCalc(sel-1).th,best=null,bd=1;THEMES.forEach(function(t){var d=(st.th[t.k]||0)-(pv[t.k]||0);if(d>bd){bd=d;best=t;}});
     if(best) h+='<div class="small muted" style="margin-top:10px">Meer dan vorig seizoen: '+esc(best.n)+' (nu '+st.th[best.k]+', toen '+(pv[best.k]||0)+').</div>';
   }
-  if(state.archive.length){
-    var ar=state.archive.slice(-3);
-    h+='<div class="card" style="margin:12px 0"><div class="exname" style="margin-bottom:4px">Cijfers per seizoen</div><div class="small muted" style="margin-bottom:6px">Het cijfer van elke speler per seizoen. Oudere seizoenen staan bij Spelers onder Archief.</div><div class="tblwrap"><table class="mk"><thead><tr><th>Speler</th>'+ar.map(function(e){return '<th>'+esc(e.label)+'</th>';}).join('')+'<th>'+esc(state.live.label)+'</th></tr></thead><tbody>'+state.players.slice().sort(byName).map(function(p){return '<tr><td>'+esc(p.name)+'</td>'+ar.map(function(e){var q=e.prof[p.id];return '<td>'+(q&&q.ok?fr(q.rating):'–')+'</td>';}).join('')+'<td>'+(p.ok===false?'<b style="color:#B8453F">!</b>':fr(p.rating))+'</td></tr>';}).join('')+'</tbody></table></div></div>';
-  }
   h+='<div class="small muted" style="margin-top:10px">Aanwezigheid leg je vast bij Schema, per training en wedstrijd. Minuten en wissel komen uit het wisselschema van weken die voorbij zijn of waarvan de aanwezigheid is vastgelegd.</div>';
   return h;
 }
@@ -2180,6 +2182,7 @@ function viewSamen(){
 }
 function viewUitleg(){return '<h1 class="kop">Uitleg</h1>'+uitlegHtml().replace(/^<h2 class="sub">Uitleg<\/h2>/,'');}
 function render(){
+  if(ovI!=null&&workIdx()!==ovI){stash();state=normalize(JSON.parse(JSON.stringify(state)));}
   applyLib();
   var v=document.getElementById('view');
   v.innerHTML=ui.tab==='start'?viewStart():ui.tab==='uitleg'?viewUitleg():ui.tab==='samen'?viewSamen():ui.tab==='stat'?viewStat():ui.tab==='spelers'?viewSpelers():ui.tab==='weken'?viewWeken():viewOef();
@@ -2267,8 +2270,8 @@ document.addEventListener('click',function(ev){
     var nm=sh.name.trim();
     if(!nm){sh.err='Vul een naam in.';renderSheet();var n=document.getElementById('s-name');if(n)n.focus();break;}
     if(sh.pos.indexOf(sh.main)<0)sh.main=sh.pos[0]||'';
-    var rec={id:sh.id||uid('p'),name:nm,rating:sh.rating,pos:sh.pos.slice(),main:sh.main,foot:sh.foot||'',note:sh.note.trim(),ok:true};
-    if(sh.id){state.players=state.players.map(function(p){return p.id===sh.id?rec:p;});}
+    var rec={id:sh.id||uid('p'),name:nm,rating:sh.rating,pos:sh.pos.slice(),main:sh.main,foot:sh.foot||'',note:sh.note.trim(),ok:true,prof:{}};
+    if(sh.id){state.players=state.players.map(function(p){if(p.id===sh.id){rec.prof=p.prof||{};return rec;}return p;});}
     else{state.players.push(rec);}
     closeSheet();changed();break;}
   case 'sdel':
@@ -2290,22 +2293,7 @@ document.addEventListener('click',function(ev){
     else{ui.sel={id:id,t:tt};render();}
     break;}
   case 'copysched':if(cw)copyText(scheduleText(cw));break;
-  case 'nsopen':{var c0=curSeasonIdx();if(c0<0){toast('Vandaag valt in geen seizoen. Vul eerst de datums in.');break;}ui.ns={n:c0+1};render();break;}
-  case 'nsno':ui.ns=null;render();break;
-  case 'nsfix':{var cf=curSeasonIdx();if(cf<0||!seasonSet(state.seasons[cf]))break;state.live={label:'Seizoen '+(cf+1)+' ('+state.seasons[cf].from.slice(0,4)+')',idx:cf};ui.ns=null;changed();toast('Huidig seizoen is nu Seizoen '+(cf+1)+'. Profielen zijn niet veranderd.');break;}
-  case 'nsgo':{
-    var q=ui.ns;if(!q)break;
-    var c1=curSeasonIdx();if(c1!==q.n-1){ui.ns=null;render();break;}
-    var sx3=state.seasons[c1];
-    if(!seasonSet(sx3)){toast('Vul eerst de datums van dit seizoen in');break;}
-    if(state.live.idx===c1){ui.ns=null;render();break;}
-    var old=state.live,rg=(old.idx!=null&&seasonSet(state.seasons[old.idx]))?state.seasons[old.idx]:null,pr={};
-    state.players.forEach(function(p){pr[p.id]={n:p.name,rating:p.rating,pos:p.pos.slice(),main:p.main,foot:p.foot||'',note:p.note||'',ok:p.ok!==false};});
-    try{localStorage.setItem('wil-voor-seizoen',JSON.stringify(state));}catch(e){}
-    if(state.players.length) state.archive.push({id:uid('a'),label:old.label,from:rg?rg.from:'',to:rg?rg.to:'',t:Date.now(),prof:pr});
-    state.players.forEach(function(p){p.rating=6;p.pos=[];p.main='';p.foot='';p.note='';p.ok=false;});
-    state.live={label:'Seizoen '+(c1+1)+' ('+sx3.from.slice(0,4)+')',idx:c1};
-    ui.ns=null;changed();toast('Seizoen '+(c1+1)+' gestart. Vul de spelers opnieuw in.');window.scrollTo(0,0);break;}
+  case 'work':{var wv=+t.getAttribute('data-v');if(wv>=0&&wv<4&&wv!==workIdx()){setWork(wv);render();window.scrollTo(0,0);}break;}
   case 'arch':ui.arch=(ui.arch===id)?null:id;render();break;
   case 'sset':ui.sSel=+t.getAttribute('data-v');render();break;
   case 'seedit':ui.seEdit=!ui.seEdit;render();break;
