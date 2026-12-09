@@ -1276,7 +1276,7 @@ var sync={cfg:null,rev:0,saving:false,pending:false,timer:null,user:'',pass:'',t
 try{sync.team=localStorage.getItem('wil-team')||'';sync.label=localStorage.getItem('wil-label')||'';}catch(e){}
 try{sync.user=localStorage.getItem('wil-user')||'';sync.pass=localStorage.getItem('wil-pass')||'';}catch(e){}
 function apiFetch(method,body){
-  var hd={'Content-Type':'application/json','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||'')};
+  var hd={'Content-Type':'application/json','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||''),'x-team':sync.team||''};
   return fetch('/api/state',{method:method,headers:hd,body:body,cache:'no-store'}).then(function(r){
     return r.text().then(function(t){
       var j=null;try{j=t?JSON.parse(t):null;}catch(e){}
