@@ -1418,7 +1418,9 @@ function trySchedule(pl,formation,periods,debt,kauto){
   if(kauto&&!Object.keys(kfix).length) kfix=kauto;
   var nb=pl.length-FIELD;
   for(t=0;t<periods;t++){
-    var order=pl.map(function(p){var k=bench[p.id]*10+(prev[p.id]?5:0)+Math.random()*4;if(want[p.id]!=null){var need=want[p.id]-cnt[p.id],left=periods-t;k=need>=left?-1000+Math.random():need<=0?1000+Math.random():k+(need>0?-6:6)*Math.random();}return {p:p,k:k};}).sort(function(a,b){return a.k-b.k;});
+    var order=pl.map(function(p){var k=bench[p.id]*10+(prev[p.id]?5:0)+Math.random()*4;if(want[p.id]!=null){var need=want[p.id]-cnt[p.id],left=periods-t;k=need>=left?-1000+Math.random():need<=0?1000+Math.random():k+(need>0?-6:6)*Math.random();}
+      else if(kfix[p.id]&&nb*periods>=pl.length&&cnt[p.id]===0&&kfix[p.id].indexOf(t)<0){var bl=0,q;for(q=t;q<periods;q++)if(kfix[p.id].indexOf(q)<0)bl++;if(bl<=1)k=-1000+Math.random();}
+      return {p:p,k:k};}).sort(function(a,b){return a.k-b.k;});
     var bset={},a={};
     var kOk=function(p){return has(p,'K')&&(!kfix[p.id]||kfix[p.id].indexOf(t)>-1);},kLeft=pl.filter(kOk).length,nbDone=0;if(!kLeft){kOk=function(p){return has(p,'K');};kLeft=pl.filter(kOk).length;}
     for(i=0;i<order.length&&nbDone<nb;i++){var cp0=order[i].p;if(kfix[cp0.id]&&kfix[cp0.id].indexOf(t)>-1)continue;if(kOk(cp0)&&kLeft<=1&&kLeft>0)continue;if(kOk(cp0))kLeft--;bset[cp0.id]=true;bench[cp0.id]++;cnt[cp0.id]++;a[cp0.id]=null;nbDone++;}
@@ -1441,6 +1443,13 @@ function trySchedule(pl,formation,periods,debt,kauto){
     prev=bset;sums.push(sum);assign.push(a);
   }
   score-=(Math.max.apply(null,sums)-Math.min.apply(null,sums))*1.2;
+  var nkp=pl.filter(function(p){return has(p,'K');}).length;
+  pl.forEach(function(p){
+    if(want[p.id]!=null||cnt[p.id]>0||nb<1) return;
+    if(nb*periods<pl.length) return;
+    if(kfix[p.id]) score-=300;
+    else if(!(nkp===1&&has(p,'K'))) score-=150;
+  });
   var fixedN=0;pl.forEach(function(p){if(want[p.id]!=null){fixedN++;score-=Math.abs(cnt[p.id]-want[p.id])*100;}});
   var bp=pl.filter(function(p){return want[p.id]==null;}),bs=bp.map(function(p){return bench[p.id];}),mean=bs.reduce(function(a,b){return a+b;},0)/(bs.length||1);
   score-=bs.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)*6;
