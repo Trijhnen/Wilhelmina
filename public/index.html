@@ -1515,7 +1515,11 @@ function nsSeasonHtml(){
     if(ui.ns){
       h+='<div class="warn" style="margin:0">Het is nu Seizoen '+(ci+1)+'. De cijfers, posities, voet en notities van <b>'+esc(L.label)+'</b> gaan naar het archief. Daarna begin je met lege profielen. De spelers zelf en alle weken blijven staan. Een wisselschema maken kan pas als de aanwezige spelers weer zijn ingevuld.</div>'
        +'<button class="btn wide" data-a="nsgo">Ja, start Seizoen '+(ci+1)+'</button><button class="btn wide ghost" data-a="nsno">Annuleer</button>';
-    } else h+='<div class="note" style="margin:0">Het is nu Seizoen '+(ci+1)+' ('+esc(fmtD(state.seasons[ci].from))+' t/m '+esc(fmtD(state.seasons[ci].to))+'). Start dit seizoen om de profielen van het vorige seizoen te archiveren en opnieuw in te vullen.</div><button class="btn wide" data-a="nsopen">Start Seizoen '+(ci+1)+'</button>';
+    } else {
+      var sc=state.seasons[ci],nuTxt=(ds(new Date())<sc.from)?'Seizoen '+(ci+1)+' begint op '+esc(fmtD(sc.from))+' (t/m '+esc(fmtD(sc.to))+').':'Het is nu Seizoen '+(ci+1)+' ('+esc(fmtD(sc.from))+' t/m '+esc(fmtD(sc.to))+').';
+      if(L.idx>ci) h+='<div class="note" style="margin:0">'+nuTxt+' Hierboven staat <b>'+esc(L.label)+'</b>, dat is een later seizoen. Met de knop hieronder zet je het huidige seizoen op Seizoen '+(ci+1)+'. De profielen van de spelers blijven dan precies zoals ze zijn.</div><button class="btn wide" data-a="nsfix">Zet huidig seizoen op Seizoen '+(ci+1)+'</button>';
+      else h+='<div class="note" style="margin:0">'+nuTxt+' Start dit seizoen om de profielen van het vorige seizoen te archiveren en opnieuw in te vullen.</div><button class="btn wide" data-a="nsopen">Start Seizoen '+(ci+1)+'</button><button class="btn wide ghost" data-a="nsfix">Alleen de naam aanpassen (profielen blijven)</button>';
+    }
   }
   h+='<button class="btn wide ghost" data-a="seedit">'+(ui.seEdit?'Sluit seizoendatums':(anySet?'Seizoendatums aanpassen':'Seizoendatums invullen'))+'</button>';
   if(ui.seEdit) h+=statSeasonEdit();
@@ -2288,6 +2292,7 @@ document.addEventListener('click',function(ev){
   case 'copysched':if(cw)copyText(scheduleText(cw));break;
   case 'nsopen':{var c0=curSeasonIdx();if(c0<0){toast('Vandaag valt in geen seizoen. Vul eerst de datums in.');break;}ui.ns={n:c0+1};render();break;}
   case 'nsno':ui.ns=null;render();break;
+  case 'nsfix':{var cf=curSeasonIdx();if(cf<0||!seasonSet(state.seasons[cf]))break;state.live={label:'Seizoen '+(cf+1)+' ('+state.seasons[cf].from.slice(0,4)+')',idx:cf};ui.ns=null;changed();toast('Huidig seizoen is nu Seizoen '+(cf+1)+'. Profielen zijn niet veranderd.');break;}
   case 'nsgo':{
     var q=ui.ns;if(!q)break;
     var c1=curSeasonIdx();if(c1!==q.n-1){ui.ns=null;render();break;}
