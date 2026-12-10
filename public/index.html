@@ -37,9 +37,12 @@ button{cursor:pointer}
 <body>
 
 <div class="bar">
-  <span class="club">RKVV WILHELMINA</span>
-  <span style="display:flex;align-items:center;gap:10px"><button class="status" id="status" role="status" data-a="tab" data-v="samen" aria-label="Samenwerken">Laden…</button><button class="help" data-a="help" aria-label="Uitleg bij dit scherm">?</button></span>
+  <img id="hlogo" alt="" width="30" height="38">
+  <span class="club" id="hteam">JO10-2</span>
+  <button class="seapill" id="seapill" data-a="seasheet" aria-label="Kies seizoen">Seizoen</button>
 </div>
+<div class="statline"><button class="status" id="status" role="status" data-a="tab" data-v="samen" aria-label="Account en samenwerken">Laden…</button><button class="help" data-a="help" aria-label="Uitleg bij dit scherm">?</button></div>
+<div id="sea"></div>
 
 <style>
 .bar{background:var(--zwart);color:var(--geel);padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:700 13px var(--fb);letter-spacing:.1em}
@@ -201,6 +204,84 @@ details.ex summary .grow{margin-right:auto}
 .meter.over i{background:var(--rood)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--zwart);color:var(--wit);padding:10px 16px;border-radius:999px;font-weight:700;font-size:15px;z-index:30;max-width:90%;text-align:center}
+</style>
+
+<style id="thema-a">
+/* Versie 1.5: rustiger ontwerp (ontwerp A). Zelfde kleuren en logo, minder schaduw, kleinere koppen, bredere knoppen. */
+body{background:#FFFBEA}
+.bar{background:#fff;color:var(--zwart);border-bottom:2px solid var(--zwart);justify-content:flex-start;gap:10px;letter-spacing:0;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;min-height:58px}
+.bar img{width:30px;height:38px;object-fit:contain;flex:none}
+.bar .club{font:400 26px/1 var(--fd);letter-spacing:.03em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seapill{min-height:44px;padding:0 14px;border:2px solid var(--zwart);border-radius:22px;background:var(--geel);font-weight:700;font-size:15px;white-space:nowrap}
+.statline{max-width:640px;margin:0 auto;padding:6px 16px 0;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.statline .status{background:none;border:0;color:var(--grijs);font:700 13px var(--fb);min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.statline .help{background:var(--wit);color:var(--zwart);border:2px solid var(--zwart);width:32px;height:32px;border-radius:50%;font-weight:700}
+main{padding-top:6px}
+h1.kop{font:400 28px/1.05 var(--fd);color:var(--zwart);text-shadow:none;margin:2px 0 12px;letter-spacing:.02em}
+h2.sub{font:400 22px/1 var(--fd);margin:18px 0 8px}
+.card{box-shadow:none;border-radius:14px}
+.btn{border-radius:14px}
+.btn.ghost{box-shadow:none}
+.btn.danger{background:var(--rood);color:#fff}
+details.ex{box-shadow:none;border-radius:14px}
+.chip{border-radius:999px}
+.stat{border-radius:12px}
+.tabs{background:#fff;border-top:2px solid var(--zwart);padding:0 0 env(safe-area-inset-bottom)}
+.tab{color:#4a4220;min-height:64px;border-top:4px solid transparent}
+.tab[aria-current=page]{color:var(--zwart);background:#FFF3B8;border-top-color:var(--zwart)}
+.tab[aria-current=page] .ti{background:none}
+.tab:focus-visible{outline-color:var(--zwart)}
+.sheet{border-radius:20px 20px 0 0}
+.sheet h2{font:400 28px/1 var(--fd)}
+/* seizoenkeuze */
+.sea-sheet .sbtn{width:100%;text-align:left;min-height:56px;border:2px solid var(--zwart);border-radius:14px;padding:6px 14px;background:var(--wit);display:block;margin-bottom:8px}
+.sea-sheet .sbtn.on{background:var(--geel)}
+.sea-sheet .sbtn b{font-size:17px}
+.sea-sheet .sbtn span{display:block;font-size:14px;font-weight:400;color:var(--grijs)}
+/* spelers */
+.zoek{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.plist{background:var(--wit);border:2px solid var(--zwart);border-radius:14px;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px;min-height:60px;border:0;border-bottom:1px solid #d9d2b0;background:none}
+.prow:last-child{border-bottom:0}
+.rb{flex:none;width:40px;height:40px;border-radius:50%;background:var(--geel);border:2px solid var(--zwart);display:grid;place-items:center;font:400 22px/1 var(--fd)}
+.rb.open{background:var(--wit);border-style:dashed}
+.prow .pn{font-weight:700;font-size:17px}
+.prow .pt{font-size:13px;color:#8a2c0d;font-weight:700}
+.ptag{flex:none;font-size:13px;font-weight:700;background:var(--zwart);color:var(--geel);border-radius:10px;padding:3px 10px}
+/* wedstrijd in stappen */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.steps button{min-height:48px;border:2px solid var(--zwart);border-radius:12px;font-weight:700;font-size:13px;padding:0 2px;background:var(--wit)}
+.steps button.on{background:var(--geel)}
+.segv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.segv button{min-height:44px;border:2px solid var(--zwart);border-radius:22px;font-weight:700;background:var(--wit)}
+.segv button.on{background:var(--geel)}
+.pitch{position:relative;height:330px;background:#3F8F4F;border:2px solid var(--zwart);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.pitch .l1{position:absolute;left:10px;right:10px;top:10px;bottom:10px;border:2px solid rgba(255,255,255,.75)}
+.pitch .l2{position:absolute;left:10px;right:10px;top:50%;height:2px;background:rgba(255,255,255,.75)}
+.pitch .l3{position:absolute;left:30%;right:30%;bottom:10px;height:46px;border:2px solid rgba(255,255,255,.75);border-bottom:0}
+.pin{position:absolute;width:92px;margin:-24px 0 0 -46px;text-align:center}
+.pin i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;margin:0 auto;border:3px solid #fff;font:700 14px var(--fb);font-style:normal}
+.pin span{margin-top:2px;display:inline-block;background:#fff;border:2px solid var(--zwart);border-radius:9px;padding:0 7px;font-weight:700;font-size:14px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #d9d2b0;min-height:52px}
+.sb:first-of-type{border-top:0}
+.sbtn2{min-height:44px;min-width:124px;padding:0 12px;border:2px solid var(--zwart);border-radius:22px;font-weight:700;font-size:14px;background:var(--wit)}
+.sbtn2.veld{background:#DFF0D4}.sbtn2.uit{background:#eee;text-decoration:line-through}.sbtn2.red{background:#FBD9CC}
+.fin{color:#8a2c0d;font-size:12px;font-weight:700}
+.okbox{background:#DFF0D4;border:2px solid var(--zwart);border-radius:14px;padding:12px 14px}
+/* start */
+.drow2{text-align:left;display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:2px solid var(--zwart);border-radius:14px;background:var(--wit);min-height:76px}
+.drow2.nu{background:var(--geel)}
+.dbox{flex:none;width:52px;text-align:center;border:2px solid var(--zwart);border-radius:10px;background:#fff;padding:4px 0}
+.dbox small{display:block;font-size:12px;font-weight:700;text-transform:uppercase}
+.dbox b{font:400 24px/1.1 var(--fd)}
+.dchip{flex:none;font-size:13px;font-weight:700;border:2px solid var(--zwart);border-radius:12px;padding:3px 10px;background:#fff}
+/* beheer */
+.bh .rij{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #d9d2b0;min-height:52px}
+.bh .rij:first-of-type{border-top:0}
+.tag{font-size:12px;font-weight:700;border:2px solid var(--zwart);border-radius:999px;padding:1px 8px;background:#fff;white-space:nowrap}
+.tag.uit{background:#eee;color:var(--grijs)}
+.tag.oud{background:#FFF3B8}
+.tijd{font:700 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;background:#fff;border:2px dashed var(--zwart);border-radius:10px;padding:10px;text-align:center;user-select:all}
 </style>
 
 <main id="view"></main>
@@ -1068,6 +1149,18 @@ function validSchedule(sc){
   return !!(sc&&Array.isArray(sc.assign)&&Array.isArray(sc.ids)&&sc.periods===4&&sc.minutes===12.5&&FORM[sc.formation]&&sc.assign.every(function(a){return Object.keys(a).filter(function(k){return a[k];}).length===FIELD;}));
 }
 
+var RSN=['Geblesseerd','Ziek','Afwezig'];
+function normFinal(f,sc){
+  if(!f||typeof f!=='object'||!sc||!Array.isArray(f.assign)||f.assign.length!==sc.periods) return null;
+  var asg=[],t;
+  for(t=0;t<f.assign.length;t++){
+    var a=f.assign[t],o={};if(!a||typeof a!=='object') return null;
+    Object.keys(a).forEach(function(id){var v=a[id];if(v===null||v===false||v===undefined)o[id]=null;else if(ORDER2.indexOf(v)>-1)o[id]=v;});
+    asg.push(o);
+  }
+  var rs={};if(f.reason&&typeof f.reason==='object')Object.keys(f.reason).forEach(function(id){if(RSN.indexOf(f.reason[id])>-1)rs[id]=f.reason[id];});
+  return {assign:asg,reason:rs,saved:!!f.saved,at:+f.at||0};
+}
 var LKEYS=['name','cat','min','pmin','pmax','doel','opzet','uitleg','v','tips'];
 function lines(x){if(Array.isArray(x))return x.map(function(l){return String(l).trim();}).filter(Boolean);return String(x||'').split(/\r?\n/).map(function(l){return l.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim();}).filter(Boolean);}
 function normFields(f){
@@ -1147,7 +1240,7 @@ function normalize(s){
       if(!w||!pd(w.mon)) return;
       var m=w.match&&typeof w.match==='object'?w.match:{};
       out.weeks.push({id:String(w.id||uid('w')),mon:monOf(w.mon),days:{di:normDay(w.days&&w.days.di),do:normDay(w.days&&w.days.do)},
-        match:{att:!!m.att,rec:idsArr(m.rec),formation:FORM[m.formation]?m.formation:'3-2',absent:Array.isArray(m.absent)?m.absent.filter(function(x){return typeof x==='string';}):[],schedule:validSchedule(m.schedule)?m.schedule:null,locked:!!m.locked&&validSchedule(m.schedule)}});
+        match:{att:!!m.att,rec:idsArr(m.rec),formation:FORM[m.formation]?m.formation:'3-2',absent:Array.isArray(m.absent)?m.absent.filter(function(x){return typeof x==='string';}):[],schedule:validSchedule(m.schedule)?m.schedule:null,locked:!!m.locked&&validSchedule(m.schedule),final:normFinal(m.final,validSchedule(m.schedule)?m.schedule:null)}});
     });
   } else if(Array.isArray(s.trainings)){
     s.trainings.forEach(function(t){
@@ -1173,12 +1266,14 @@ function fr(n){return Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','
 function byName(a,b){return a.name.localeCompare(b.name,'nl');}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 
+function effAssign(M){return (M.final&&M.final.saved)?M.final.assign:(M.schedule?M.schedule.assign:null);}
+function effReason(M){return (M.final&&M.final.saved)?M.final.reason:{};}
 function pStats(id){
   var o={tr:0,trp:0,ma:0,map:0,min:0,keep:0,bench:0};
   state.weeks.forEach(function(w){
     ['di','do'].forEach(function(k){var d=w.days[k];if(d.att&&d.rec.indexOf(id)>-1){o.tr++;if(d.abs.indexOf(id)<0)o.trp++;}});
-    var M=w.match;if(M.att&&M.rec.indexOf(id)>-1){o.ma++;if(M.absent.indexOf(id)<0)o.map++;}
-    if(M.schedule&&M.schedule.ids.indexOf(id)>-1&&(isPastWeek(w)||M.att)){M.schedule.assign.forEach(function(a){if(a[id]){o.min+=M.schedule.minutes;if(a[id]==='K')o.keep++;}else if(id in a)o.bench++;});}
+    var M=w.match;if(M.att&&M.rec.indexOf(id)>-1){o.ma++;if(M.absent.indexOf(id)<0&&!effReason(M)[id])o.map++;}
+    if(M.schedule&&M.schedule.ids.indexOf(id)>-1&&(isPastWeek(w)||M.att)){effAssign(M).forEach(function(a){if(a[id]){o.min+=M.schedule.minutes;if(a[id]==='K')o.keep++;}else if(id in a)o.bench++;});}
   });
   return o;
 }
@@ -1298,11 +1393,12 @@ function doSave(){
   else{dirty=false;setStatus('Alleen op dit apparaat bewaard');}
 }
 /* ---------- samenwerken via Cloudflare (inloggen) ---------- */
-var sync={cfg:null,rev:0,saving:false,pending:false,timer:null,user:'',pass:'',team:'',label:''};
+var sync={cfg:null,rev:0,saving:false,pending:false,timer:null,user:'',pass:'',team:'',label:'',token:'',role:'',temp:false};
+try{sync.token=localStorage.getItem('wil-token')||'';sync.role=localStorage.getItem('wil-role')||'';}catch(e){}
 try{sync.team=localStorage.getItem('wil-team')||'';sync.label=localStorage.getItem('wil-label')||'';}catch(e){}
 try{sync.user=localStorage.getItem('wil-user')||'';sync.pass=localStorage.getItem('wil-pass')||'';}catch(e){}
 function apiFetch(method,body){
-  var hd={'Content-Type':'application/json','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||''),'x-team':sync.team||''};
+  var hd={'Content-Type':'application/json','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||''),'x-token':sync.token||'','x-team':sync.team||''};
   return fetch('/api/state',{method:method,headers:hd,body:body,cache:'no-store'}).then(function(r){
     return r.text().then(function(t){
       var j=null;try{j=t?JSON.parse(t):null;}catch(e){}
@@ -1311,7 +1407,7 @@ function apiFetch(method,body){
     });
   });
 }
-function sbPull(){return apiFetch('GET').then(function(r){if(r.body&&r.body.team){sync.nteam=String(r.body.team);sync.nlabel=String(r.body.label||'');}return r.body&&r.body.json?r.body:null;});}
+function sbPull(){return apiFetch('GET').then(function(r){if(r.body&&r.body.team){sync.nteam=String(r.body.team);sync.nlabel=String(r.body.label||'');sync.nrole=String(r.body.role||'');}return r.body&&r.body.json?r.body:null;});}
 function sbPush(json){
   return apiFetch('PUT',JSON.stringify({json:json,rev:sync.rev})).then(function(r){
     if(r.status===409) return 'conflict';
@@ -1393,7 +1489,7 @@ function syncStart(){
       try{localStorage.removeItem('wil-dirty');localStorage.removeItem('jo10-trainer');}catch(e){}
       dirty=false;
     }
-    sync.team=tm;sync.label=sync.nlabel||'';
+    sync.team=tm;sync.label=sync.nlabel||'';if(sync.nrole){sync.role=sync.nrole;try{localStorage.setItem('wil-role',sync.role);}catch(e){}}
     try{localStorage.setItem('wil-team',tm);localStorage.setItem('wil-label',sync.label);}catch(e){}
     if(row){
       sync.rev=row.rev;
@@ -1406,6 +1502,7 @@ function syncStart(){
   },function(er){
     sync.cfg=null;
     if(er&&er.status===401){
+      if(sync.token){sync.token='';sync.role='';try{localStorage.removeItem('wil-token');localStorage.removeItem('wil-role');}catch(e){}}
       setStatus('Inloggen nodig');ui.syncOk=false;
       ui.syncMsg=sync.user?'Gebruikersnaam of wachtwoord klopt niet. Probeer het opnieuw.':'Log in om samen te werken.';
       ui.tab='samen';
@@ -1540,34 +1637,56 @@ function workBar(){
 function nsSeasonHtml(){
   var P=state.players,nOk=P.filter(function(p){return p.ok!==false;}).length,W=workIdx(),ci=curSeasonIdx(),rg=liveRange(),anySet=state.seasons.some(seasonSet);
   var pct=P.length?Math.round(nOk*100/P.length):0,bad=P.length&&nOk<P.length;
-  var h='<div class="card stack" style="margin-bottom:12px"><div class="small muted">Je werkt in</div>'+workBar()+'<div class="exname" style="font-size:20px">Seizoen '+(W+1)+'</div>'
-   +(rg?'<div class="small">'+esc(fmtD(rg.from))+' t/m '+esc(fmtD(rg.to))+(inNow(W)?'':(ds(new Date())<rg.from?' · begint nog':' · is voorbij'))+'</div>':'<div class="small"><b style="color:#B8453F">!</b> '+(anySet?'Dit seizoen heeft nog geen datums.':'Nog geen seizoendatums ingevuld.')+'</div>')
-   +'<div class="small">'+(bad?'<b style="color:#B8453F">!</b> ':'')+'Spelers: '+nOk+' van '+P.length+' ingevuld voor dit seizoen</div>'
-   +'<div style="height:8px;background:#eee;border:1px solid var(--zwart);border-radius:4px"><div style="height:100%;width:'+pct+'%;background:var(--geel-d)"></div></div>';
-  if(bad) h+='<button class="btn wide" data-a="tab" data-v="spelers">Spelers invullen</button>';
+  var h='<div class="card stack"><div style="display:flex;justify-content:space-between;gap:8px"><b>Spelers ingevuld</b><span>'+nOk+' van '+P.length+'</span></div>'
+   +'<div style="height:8px;background:#eee;border:1px solid var(--zwart);border-radius:4px"><div style="height:100%;width:'+pct+'%;background:var(--geel-d)"></div></div>'
+   +(rg?'<div class="small">Seizoen '+(W+1)+': '+esc(fmtD(rg.from))+' t/m '+esc(fmtD(rg.to))+(inNow(W)?'':(ds(new Date())<rg.from?' · begint nog':' · is voorbij'))+'</div>':'<div class="small"><b style="color:#B8453F">!</b> '+(anySet?'Seizoen '+(W+1)+' heeft nog geen datums.':'Nog geen seizoendatums ingevuld.')+'</div>');
+  if(bad) h+='<button class="btn wide" data-a="pfopen">Spelers invullen</button>';
   if(ci>=0&&inNow(ci)&&ci!==W) h+='<div class="note" style="margin:0">Vandaag valt in Seizoen '+(ci+1)+'.</div><button class="btn wide ghost" data-a="work" data-v="'+ci+'">Ga naar Seizoen '+(ci+1)+'</button>';
   h+='<button class="btn wide ghost" data-a="seedit">'+(ui.seEdit?'Sluit seizoendatums':(anySet?'Seizoendatums aanpassen':'Seizoendatums invullen'))+'</button>';
   if(ui.seEdit) h+=statSeasonEdit();
   return h+'</div>';
 }
+function weekForHome(){
+  var t=todayStr(),mon=monOf(t),w=state.weeks.filter(function(x){return x.mon===mon;})[0];
+  if(w) return w;
+  var up=state.weeks.filter(function(x){return x.mon>mon;}).sort(function(a,b){return a.mon.localeCompare(b.mon);});
+  return up[0]||null;
+}
+function dayRow(w,k){
+  var d=pd(dayDate(w,k)),M=w.match,sub,chip,hot=false;
+  if(k==='za'){
+    var pres=state.players.filter(function(p){return M.absent.indexOf(p.id)<0;}).length;
+    if(M.final&&M.final.saved){sub='Definitieve opstelling opgeslagen';chip='Klaar';}
+    else if(M.schedule){sub='Schema klaar · '+pres+' aanwezig';chip=isPastWeek(w)?'Na afloop':'Open';hot=isPastWeek(w);}
+    else{sub='Nog geen schema';chip='Maak schema';hot=true;}
+  } else {
+    var n=w.days[k].items.filter(function(it){return EXM[it.ex];}).length;
+    if(n){sub=n+' oefeningen · '+draftTotal(w.days[k].items)+' min';chip='Klaar';}
+    else{sub='Nog geen oefeningen gekozen';chip='Kies oefeningen';hot=true;}
+  }
+  return '<button class="drow2'+(hot?' nu':'')+'" data-a="wgo" data-id="'+esc(w.id)+'" data-v="'+k+'"><span class="dbox"><small>'+WD[d.getDay()]+'</small><b>'+d.getDate()+'</b></span><span class="grow"><b style="font-size:18px;display:block">'+(k==='za'?'Wedstrijd':'Training '+DAYN[k].toLowerCase())+'</b><span class="small">'+esc(sub)+'</span></span><span class="dchip">'+chip+'</span></button>';
+}
+function playerRows(){
+  var q=(ui.pq||'').trim().toLowerCase(),P=state.players.slice().sort(byName).filter(function(p){return p.name.toLowerCase().indexOf(q)>-1&&(ui.pf!=='open'||p.ok===false);});
+  P.sort(function(a,b){return (a.ok===false?0:1)-(b.ok===false?0:1)||byName(a,b);});
+  if(!P.length) return '<div style="padding:16px;text-align:center" class="muted">'+(state.players.length?'Geen spelers gevonden.':'Er staan nog geen spelers in de lijst.')+'</div>';
+  return P.map(function(p){
+    var un=p.ok===false;
+    return '<button class="prow" data-a="edit" data-id="'+esc(p.id)+'" aria-label="Open '+esc(p.name)+(un?', nog niet ingevuld':'')+'"><span class="rb'+(un?' open':'')+'">'+(un?'–':fr(p.rating))+'</span><span class="grow"><span class="pn" style="display:block">'+esc(p.name)+'</span>'+(un?'<span class="pt">Nog niet ingevuld voor dit seizoen</span>':'')+'</span>'+(!un&&p.main?'<span class="ptag">'+esc(POS[p.main]||'')+'</span>':'')+'</button>';
+  }).join('');
+}
 function viewSpelers(){
-  var P=state.players.slice().sort(byName);
+  var P=state.players,nOk=P.filter(function(p){return p.ok!==false;}).length,nOpen=P.length-nOk;
   var h='<h1 class="kop">Spelers</h1>';
   if(state.example) h+='<div class="note">Dit zijn voorbeeldspelers. Pas ze aan of <button class="link" data-a="clear">verwijder alle voorbeeldspelers</button>.</div>';
-  var nOk=P.filter(function(p){return p.ok!==false;}).length;
-  h+='<div class="card stack" style="margin-bottom:12px"><div class="small muted">Je werkt in</div>'+workBar()+'<div class="small">'+(P.length&&nOk<P.length?'<b style="color:#B8453F">!</b> '+nOk+' van '+P.length+' spelers ingevuld voor Seizoen '+(workIdx()+1)+'.':(P.length?'Alle '+P.length+' spelers zijn ingevuld voor Seizoen '+(workIdx()+1)+'.':'Voeg spelers toe. Ze staan in alle seizoenen.'))+'</div><div class="small muted">De spelers zijn in elk seizoen dezelfde. Cijfer, posities, voet en notitie vul je per seizoen in.</div></div>';
-  h+='<div style="margin-bottom:12px"><button class="btn wide ghost" data-a="tab" data-v="stat">Cijfers per speler: naar Statistiek</button></div>';
-  h+='<div class="stack">';
-  if(!P.length) h+='<div class="card empty"><p>Er staan nog geen spelers in de lijst.</p><button class="btn" data-a="add">Speler toevoegen</button></div>';
-  P.forEach(function(p){
-    var un=p.ok===false;
-    h+='<button class="card player" data-a="edit" data-id="'+esc(p.id)+'" aria-label="Open '+esc(p.name)+(un?', nog niet ingevuld':'')+'"><span class="badge" aria-label="'+(un?'Nog niet ingevuld':'Cijfer '+fr(p.rating))+'"'+(un?' style="background:#B8453F;color:#fff"':'')+'>'+(un?'!':fr(p.rating))+'</span><span><div class="pname">'+esc(p.name)+'</div>'+(un?'<div class="small" style="color:#B8453F;font-weight:700">Nog niet ingevuld voor dit seizoen</div>':'<div class="chips">'+(posChips(p)||'<span class="chip">Geen positie</span>')+'</div>'+(p.note?'<div class="pnote">'+esc(p.note)+'</div>':''))+'</span></button>';
-  });
-  h+='</div>';
-  if(P.length) h+='<div style="margin-top:14px"><button class="btn wide" data-a="add">Speler toevoegen</button></div>';
+  h+='<div class="zoek"><label for="pq" style="position:absolute;left:-9999px">Zoek een speler</label><input class="input" id="pq" data-f="pq" value="'+esc(ui.pq||'')+'" placeholder="Zoek een speler" autocomplete="off" style="border-radius:24px;padding:0 18px">'
+   +'<div class="chips"><button class="chip" data-a="pfall" style="min-height:44px;padding:0 16px;'+(ui.pf!=='open'?'background:var(--geel)':'')+'">Alle ('+P.length+')</button><button class="chip" data-a="pfopen" style="min-height:44px;padding:0 16px;'+(ui.pf==='open'?'background:var(--geel)':'')+'">Nog invullen ('+nOpen+')</button></div></div>';
+  h+='<div class="plist" id="plist">'+playerRows()+'</div>';
+  h+='<div class="hint" style="margin:8px 2px 12px">Cijfer, posities en notitie gelden voor Seizoen '+(workIdx()+1)+'. Kies het seizoen rechtsboven.</div>';
+  h+='<button class="btn wide" data-a="add">+ Speler toevoegen</button>';
   return h;
 }
-function matchHtml(w){
+function matchStap1(w){
   var M=w.match,s=M,P=state.players.slice().sort(byName);
   var present=P.filter(function(p){return M.absent.indexOf(p.id)<0;});
   var keepers=present.filter(function(p){return p.pos.indexOf('K')>-1;}).length;
@@ -1575,7 +1694,7 @@ function matchHtml(w){
   h+='<div class="card stack">';
   var FL={'3-2':'3 achter, 2 voor','2-2-1':'2 achter, 2 midden, 1 voor','2-1-2':'2 achter, 1 midden, 2 voor'};
   h+='<div><div class="lab" style="font-weight:700;margin-bottom:4px">Opstelling</div><div class="opts">'+Object.keys(FORM).map(function(k){var on=s.formation===k;return '<button class="opt'+(on?' on':'')+'" data-a="form" data-v="'+k+'" aria-pressed="'+on+'"><b>1-'+k+'</b><small>'+FL[k]+'</small></button>';}).join('')+'</div></div>';
-  h+='<div class="small muted">4 periodes van 12,5 minuten</div>';
+  h+='<div class="small muted">4 helften van 12,5 minuten</div>';
   if(!P.length) h+='<span class="muted">Voeg eerst spelers toe op het tabblad Spelers.</span>';
   else{
     var away=P.filter(function(p){return M.absent.indexOf(p.id)>-1;});
@@ -1587,20 +1706,120 @@ function matchHtml(w){
   if(present.length>=FIELD&&keepers===0) h+='<div class="warn">Geen van de aanwezige spelers is als keeper aangemerkt. De computer kiest dan toch iemand voor het doel.</div>';
   if(present.length<FIELD&&P.length) h+='<div class="warn">Voor 6 tegen 6 zijn minstens 6 spelers nodig. Er zijn er nu '+present.length+'.</div>';
   if(P.length) h+=M.att?'<div class="note" style="margin:0">Aanwezigheid vastgelegd in de spelerskaarten.</div><button class="btn wide ghost" data-a="matt">Vastleggen ongedaan maken</button>':'<button class="btn wide ghost" data-a="matt">Leg aanwezigheid vast</button>';
-  if(M.schedule&&M.locked) h+='<div class="note" style="margin:0">Dit schema is opgeslagen en vergrendeld.</div><button class="btn wide ghost" data-a="unlock">Schema aanpassen</button></div>';
+  if(M.final) h+='<div class="note" style="margin:0">Voor deze wedstrijd is een definitieve opstelling vastgelegd, daarom kan er geen nieuw schema worden gemaakt. Wil je toch opnieuw beginnen? Ga naar Na afloop en tik op Terug naar het plan.</div></div>';
+  else if(M.schedule&&M.locked) h+='<div class="note" style="margin:0">Dit schema is opgeslagen en vergrendeld.</div><button class="btn wide ghost" data-a="unlock">Schema aanpassen</button></div>';
   else if(M.schedule&&ui.genAsk===w.id) h+='<div class="warn" style="margin:0">Weet je zeker dat je een nieuw schema wilt genereren? Het huidige schema van deze week wordt vervangen.</div><button class="btn wide danger" data-a="gen">Ja, genereer nieuw schema</button><button class="btn wide ghost" data-a="genno">Annuleer</button></div>';
   else h+='<button class="btn wide" data-a="'+(M.schedule?'genask':'gen')+'"'+(present.length<FIELD?' disabled':'')+'>Genereer wisselschema</button></div>';
-  if(M.schedule) h+=saveBar()+opstBar()+scheduleHtml(w)+fairHtml(w);
+  if(M.schedule) h+='<button class="btn wide" style="margin-top:10px" data-a="mstep" data-v="2">Verder naar opstelling</button>';
   return h;
 }
+
+function mStep(w){
+  var M=w.match;
+  if(ui.mstep&&ui.mw===w.id) return ui.mstep;
+  return (M.final&&M.final.saved)?4:(M.schedule?2:1);
+}
+function pitchHtml(w){
+  var M=w.match,sc=M.schedule,m=pmap(),t=Math.min(ui.mh||0,sc.periods-1),a=sc.assign[t]||{},ids=sc.ids.filter(function(id){return m[id];});
+  var Y={K:'86%',V:'63%',VA:'63%',M:'40%',A:'17%'},T={K:'K',V:'V',VA:'V',M:'M',A:'A'},rows={};
+  ids.forEach(function(id){var c=a[id];if(!c)return;var r=(c==='VA'?'V':c);(rows[r]=rows[r]||[]).push({id:id,c:c});});
+  var h='<div class="steps" style="grid-template-columns:repeat('+sc.periods+',minmax(0,1fr))">'+[0,1,2,3].slice(0,sc.periods).map(function(i){return '<button class="'+(t===i?'on':'')+'" data-a="mh" data-v="'+i+'" aria-pressed="'+(t===i)+'">Helft '+(i+1)+'</button>';}).join('')+'</div>';
+  h+='<div class="pitch"><div class="l1"></div><div class="l2"></div><div class="l3"></div>';
+  ['A','M','V','K'].forEach(function(r){
+    var L=rows[r]||[];
+    L.forEach(function(x,i){h+='<div class="pin" style="left:'+Math.round((i+1)/(L.length+1)*100)+'%;top:'+Y[r]+'"><i style="background:'+(r==='K'?'#F4DC7E':'#443E2D')+';color:'+(r==='K'?'#443E2D':'#F4DC7E')+'">'+(x.c==='VA'?'V+':T[r])+'</i><span>'+esc(m[x.id].name)+'</span></div>';});
+  });
+  h+='</div>';
+  var b=ids.filter(function(id){return !a[id];}).map(function(id){return esc(m[id].name);});
+  h+='<div class="card" style="margin-bottom:10px"><span class="small muted" style="text-transform:uppercase;font-weight:700;letter-spacing:.06em">Wissel </span><b style="font-size:17px">'+(b.length?b.join(', '):'niemand')+'</b></div>';
+  return h;
+}
+function noSchemaCard(){return '<div class="card stack"><div>Maak eerst een schema bij Aanwezig.</div><button class="btn wide" data-a="mstep" data-v="1">Naar Aanwezig</button></div>';}
+function stap2Html(w){
+  var M=w.match;if(!M.schedule) return noSchemaCard();
+  var v=ui.mview==='veld'?'veld':'lijst';
+  var h='<div class="segv"><button class="'+(v==='lijst'?'on':'')+'" data-a="mview" data-v="lijst">Lijst</button><button class="'+(v==='veld'?'on':'')+'" data-a="mview" data-v="veld">Veld</button></div>';
+  h+=(v==='veld'?pitchHtml(w):scheduleHtml(w));
+  if(M.locked) h+='<div class="note">Dit schema is opgeslagen en vergrendeld.</div><div class="stack"><button class="btn wide" data-a="mstep" data-v="3">Verder naar delen</button><button class="btn wide ghost" data-a="unlock">Schema aanpassen</button></div>';
+  else h+='<div class="stack" style="margin-top:12px"><div class="small muted">'+(ui.savedAt?'<b>Opgeslagen</b> om '+esc(ui.savedAt)+'.':'Wijzigingen worden vanzelf bewaard. Met Opslaan en delen vergrendel je het schema.')+'</div><button class="btn wide" data-a="savesched">Opslaan en delen</button></div>';
+  return h+fairHtml(w);
+}
+function stap3Html(w){
+  var M=w.match;if(!M.schedule) return noSchemaCard();
+  if(!M.locked) return '<div class="card stack"><div>Sla eerst het schema op, dan kun je het delen.</div><button class="btn wide" data-a="mstep" data-v="2">Naar opstelling</button></div>';
+  return '<div class="card stack"><div><b>Schema opgeslagen en vergrendeld</b></div><div class="small">Deel de opstelling met ouders of spelers.</div><button class="btn wide" data-a="oshare" style="background:var(--geel);color:var(--zwart)">Deel opstelling (JPG)</button><button class="btn wide ghost" data-a="opdf">Bewaar als PDF</button><button class="btn wide ghost" data-a="copysched">Kopieer als tekst</button><button class="btn wide ghost" data-a="unlock">Schema aanpassen</button></div>'
+   +'<div class="hint" style="margin:10px 2px">Na de wedstrijd leg je bij <b>Na afloop</b> vast wie er echt hebben gespeeld.</div>';
+}
+/* definitieve opstelling: wat er echt is gespeeld (telt voor de statistieken) */
+function finBase(M){return M.final?M.final:{assign:M.schedule.assign.map(function(a){var o={};Object.keys(a).forEach(function(k){o[k]=a[k]||null;});return o;}),reason:{},saved:false,at:0};}
+function finSt(F,t,id){var a=F.assign[t];if(!a||!(id in a))return 'uit';return a[id]?'veld':'wissel';}
+function planSt(sc,t,id){var a=sc.assign[t];return (a&&a[id])?'veld':'wissel';}
+function missingCodes(sc,F,t){
+  var plan=[],cur=[];
+  Object.keys(sc.assign[t]).forEach(function(i){if(sc.assign[t][i])plan.push(sc.assign[t][i]);});
+  Object.keys(F.assign[t]).forEach(function(i){if(F.assign[t][i])cur.push(F.assign[t][i]);});
+  cur.forEach(function(c){var k=plan.indexOf(c);if(k>-1)plan.splice(k,1);});
+  return plan;
+}
+function finToggle(M,t,id){
+  var sc=M.schedule,F=finBase(M),a=F.assign[t],cur=finSt(F,t,id),nx={veld:'uit',uit:'wissel',wissel:'veld'}[cur];
+  if(nx==='wissel')a[id]=null;
+  else if(nx==='uit')delete a[id];
+  else{var mc=missingCodes(sc,F,t),p=pmap()[id];a[id]=mc.length?mc[0]:((p&&p.main)||'M');}
+  F.saved=false;M.final=F;
+}
+function finReason(M,id){
+  var sc=M.schedule,F=finBase(M),cur=F.reason[id]||'',list=['Geblesseerd','Ziek','Afwezig'],nx=cur?(list.indexOf(cur)<list.length-1?list[list.indexOf(cur)+1]:''):list[0];
+  for(var t=0;t<sc.periods;t++){
+    if(nx){delete F.assign[t][id];}
+    else{F.assign[t][id]=sc.assign[t][id]||null;}
+  }
+  if(nx)F.reason[id]=nx;else delete F.reason[id];
+  F.saved=false;M.final=F;
+}
+function naAfloopHtml(w){
+  var M=w.match,sc=M.schedule;if(!sc) return noSchemaCard();
+  var m=pmap(),F=finBase(M),ids=sc.ids.filter(function(id){return m[id];}).sort(function(x,y){return byName(m[x],m[y]);}),t=Math.min(ui.mh||0,sc.periods-1),h='';
+  var changed=[];
+  ids.forEach(function(id){
+    var ch=!!F.reason[id];for(var q=0;q<sc.periods;q++){if(finSt(F,q,id)!==planSt(sc,q,id))ch=true;}
+    if(ch)changed.push(m[id].name+(F.reason[id]?' ('+F.reason[id].toLowerCase()+')':''));
+  });
+  h+='<div class="warn" style="margin:0 0 10px;background:#FFF3B8">Leg vast wat er echt is gespeeld. De statistieken gebruiken deze opstelling zodra je hem opslaat. Het geplande schema blijft bewaard.</div>';
+  h+='<div class="card" style="margin-bottom:10px"><div style="font-weight:700">Viel iemand uit?</div><div class="hint" style="margin:0 0 6px">Tik op een speler voor de reden. Die speler speelt dan niet mee.</div>';
+  ids.forEach(function(id){var r=F.reason[id];h+='<div class="sb"><div class="grow" style="font-weight:700;font-size:16px">'+esc(m[id].name)+'</div><button class="sbtn2'+(r?' red':' veld')+'" data-a="frs" data-id="'+esc(id)+'">'+(r?esc(r):'Speelt mee')+'</button></div>';});
+  h+='</div><div style="font-weight:700;margin:2px 2px 6px">Per helft aanpassen</div>';
+  h+='<div class="steps" style="grid-template-columns:repeat('+sc.periods+',minmax(0,1fr))">'+[0,1,2,3].slice(0,sc.periods).map(function(i){return '<button class="'+(t===i?'on':'')+'" data-a="mh" data-v="'+i+'" aria-pressed="'+(t===i)+'">Helft '+(i+1)+'</button>';}).join('')+'</div>';
+  var nF=ids.filter(function(id){return finSt(F,t,id)==='veld';}).length,ok=nF===FIELD;
+  h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0 6px;font-size:14px"><span>In het veld: <b>'+nF+'</b></span><span style="font-weight:700;color:'+(ok?'#2a6a1c':'#8a2c0d')+'">'+(ok?'Klopt met het plan':'Plan: '+FIELD+' in het veld')+'</span></div>';
+  ids.forEach(function(id){
+    var st=finSt(F,t,id),ps=planSt(sc,t,id),lab={veld:'In het veld',wissel:'Wissel',uit:'Niet gespeeld'}[st],pl={veld:'in het veld',wissel:'wissel',uit:'niet gespeeld'}[ps];
+    h+='<div class="sb"><div class="grow"><div style="font-weight:700;font-size:16px">'+esc(m[id].name)+'</div>'+(st!==ps?'<div class="fin">Gewijzigd, plan was: '+pl+'</div>':'')+'</div><button class="sbtn2 '+st+'" data-a="fst" data-id="'+esc(id)+'" data-t="'+t+'">'+lab+'</button></div>';
+  });
+  h+='<div class="hint" style="margin-top:6px">Tik op de knop om te wisselen. Een speler die erbij komt, neemt de plek over van wie wegvalt.</div></div>';
+  h+='<div class="stack" style="margin-top:12px">';
+  if(F.saved) h+='<div class="okbox"><b>Definitieve opstelling opgeslagen</b><div class="small" style="margin-top:2px">'+(changed.length?'Wijzigingen: '+esc(changed.join(', '))+'. De statistieken zijn bijgewerkt.':'Geen wijzigingen ten opzichte van het plan.')+'</div></div>';
+  else if(M.final) h+='<div class="warn" style="margin:0">Nog niet opgeslagen. De statistieken gebruiken nog het plan.'+(changed.length?' Wijzigingen: '+esc(changed.join(', '))+'.':'')+'</div>';
+  h+='<button class="btn wide" data-a="fsave"'+(F.saved?' disabled':'')+'>Sla definitieve opstelling op</button>';
+  if(M.final) h+='<button class="btn wide ghost" data-a="freset">Terug naar het plan</button>';
+  return h+'</div>';
+}
+function matchHtml(w){
+  var st=mStep(w),M=w.match,L=['Aanwezig','Opstelling','Delen','Na afloop'];
+  var h='<div class="steps">'+L.map(function(l,i){return '<button class="'+(st===i+1?'on':'')+'" data-a="mstep" data-v="'+(i+1)+'" aria-pressed="'+(st===i+1)+'">'+l+'</button>';}).join('')+'</div>';
+  h+=st===1?matchStap1(w):st===2?stap2Html(w):st===3?stap3Html(w):naAfloopHtml(w);
+  return h;
+}
+function matchStap1X(){return '';}
+
 function scheduleHtml(w){
   var M=w.match,sc=M.schedule,m=pmap(),ids=sc.ids.filter(function(id){return m[id];}),T=sc.periods,t,h='';
   var stale=ids.length!==state.players.filter(function(p){return M.absent.indexOf(p.id)<0;}).length||ids.some(function(id){return M.absent.indexOf(id)>-1;});
   var offCount=0;
   if(stale) h+='<div class="warn" style="margin:0 0 10px">De aanwezigheid is gewijzigd sinds dit schema. Maak een nieuw schema om iedereen mee te nemen.</div>';
-  h+='<h2 class="sub">Per periode</h2><div class="stack">';
+  h+='<h2 class="sub">Per helft</h2><div class="stack">';
   for(t=0;t<T;t++){
-    h+='<div class="card per"><h3>Periode '+(t+1)+'</h3><dl>';
+    h+='<div class="card per"><h3>Helft '+(t+1)+'</h3><dl>';
     ORDER2.forEach(function(k){
       var names=ids.filter(function(id){return sc.assign[t]&&sc.assign[t][id]===k;}).map(function(id){return esc(m[id].name);});
       if(names.length) h+='<dt>'+POSL[k]+'</dt><dd>'+names.join(', ')+'</dd>';
@@ -1611,7 +1830,7 @@ function scheduleHtml(w){
   h+='</div>';
   h+='<h2 class="sub">Schema</h2>';
   h+='<div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th></th>';
-  for(t=0;t<T;t++) h+='<th scope="col">P'+(t+1)+'</th>';
+  for(t=0;t<T;t++) h+='<th scope="col">H'+(t+1)+'</th>';
   h+='<th scope="col">Totaal</th></tr></thead><tbody>';
   ids.forEach(function(id){
     var p=m[id],played=0;
@@ -1621,7 +1840,7 @@ function scheduleHtml(w){
       if(s){played++;}
       var off=s&&!okPos(p,s); if(off) offCount++;
       var sel=ui.sel&&ui.sel.id===id&&ui.sel.t===t;
-      h+='<td><button class="cell '+(s||'W')+(off?' off':'')+(sel?' sel':'')+'" data-a="cell" data-id="'+esc(id)+'" data-t="'+t+'" aria-label="'+esc(p.name)+', periode '+(t+1)+': '+(s?(s==='VA'?'aanvallende verdediger':POS[s]):'wissel')+(off?', niet op eigen positie':'')+'">'+(s==='VA'?'V+':(s||'wissel'))+'</button></td>';
+      h+='<td><button class="cell '+(s||'W')+(off?' off':'')+(sel?' sel':'')+'" data-a="cell" data-id="'+esc(id)+'" data-t="'+t+'" aria-label="'+esc(p.name)+', helft '+(t+1)+': '+(s?(s==='VA'?'aanvallende verdediger':POS[s]):'wissel')+(off?', niet op eigen positie':'')+'">'+(s==='VA'?'V+':(s||'wissel'))+'</button></td>';
     }
     h+='<td class="t"><b>'+fr(played*sc.minutes)+'</b> min</td></tr>';
   });
@@ -1633,7 +1852,7 @@ function scheduleHtml(w){
   }
   h+='<td></td></tr></tfoot></table></div>';
   h+='<div class="legend"><span class="chip k">K Keeper</span><span class="chip v">V Verdediger</span><span class="chip v">V+ Aanvallende verdediger</span><span class="chip m">M Midden</span><span class="chip a">A Aanvaller</span><span class="small muted">gestreept = wissel</span></div>';
-  if(!M.locked) h+='<div class="small muted" style="margin-top:8px">'+(ui.sel&&m[ui.sel.id]?'<b>'+esc(m[ui.sel.id].name)+'</b> staat klaar in periode '+(ui.sel.t+1)+'. Tik op een andere speler in dezelfde periode om te ruilen.':'Tik op twee spelers in dezelfde periode om ze te ruilen.')+'</div>';
+  if(!M.locked) h+='<div class="small muted" style="margin-top:8px">'+(ui.sel&&m[ui.sel.id]?'<b>'+esc(m[ui.sel.id].name)+'</b> staat klaar in helft '+(ui.sel.t+1)+'. Tik op een andere speler in dezelfde helft om te ruilen.':'Tik op twee spelers in dezelfde helft om ze te ruilen.')+'</div>';
   var kOff=0;ids.forEach(function(id){for(var tk=0;tk<T;tk++){if(sc.assign[tk]&&sc.assign[tk][id]==='K'&&!okPos(m[id],'K'))kOff++;}});
   if(kOff) h+='<div class="warn">Een speler staat als keeper terwijl Keeper niet in zijn profiel staat. Maak een nieuw schema.</div>';
   else if(offCount) h+='<div class="warn">'+offCount+' keer staat een speler op een andere positie dan in zijn profiel (gemarkeerd met !). Dat gebeurt alleen als er te weinig spelers voor die positie zijn.</div>';
@@ -1646,7 +1865,7 @@ function scheduleText(w){
     var parts=[];
     ORDER2.forEach(function(k){var n=ids.filter(function(id){return sc.assign[t]&&sc.assign[t][id]===k;}).map(function(id){return m[id].name;});if(n.length)parts.push(POSL[k]+': '+n.join(', '));});
     var b=ids.filter(function(id){return sc.assign[t]&&!sc.assign[t][id];}).map(function(id){return m[id].name;});
-    out.push('','Periode '+(t+1)+' ('+fr(t*sc.minutes)+'–'+fr((t+1)*sc.minutes)+' min)',parts.join('\n'),'Wissel: '+(b.length?b.join(', '):'niemand'));
+    out.push('','Helft '+(t+1)+' ('+fr(t*sc.minutes)+'–'+fr((t+1)*sc.minutes)+' min)',parts.join('\n'),'Wissel: '+(b.length?b.join(', '):'niemand'));
   }
   return out.join('\n');
 }
@@ -2022,21 +2241,19 @@ function vandaagHtml(){
   }
   return h+'</div>';
 }
-function welkomTxt(){return (sync.team&&sync.team!=='main'&&sync.label)?'Welkom '+sync.label:((!sync.team&&!sync.user)?'Welkom':'Welkom Maichel en Tim');}
+function welkomTxt(){var n=(sync.user||'').trim();if(!n)return 'Welkom';return 'Welkom, '+n.charAt(0).toUpperCase()+n.slice(1);}
 function viewStart(){
-  var cw=state.weeks.length,n=RX.length+EX.length;
-  function lnk(t,title,sub){return '<button class="card startlink" data-a="tab" data-v="'+t+'"><span class="sicon">'+icon(t,28)+'</span><span class="stext"><span class="exname">'+title+'</span><span class="small muted">'+sub+'</span></span><span class="arr" aria-hidden="true">›</span></button>';}
-  return '<div class="startlogo"><img src="'+LOGO+'" alt="Logo RKVV Wilhelmina" width="172" height="220"></div><h1 class="kop" style="text-align:center">'+esc(welkomTxt())+'</h1>'+vandaagHtml()+nsSeasonHtml()+'<div class="stack">'
-   +lnk('spelers','Spelers',state.players.length+' spelers')
-   +lnk('weken','Wekelijks schema',cw?cw+(cw===1?' week':' weken'):'nog geen weken')
-   +lnk('oefeningen','Oefeningen',n+' oefeningen')+'</div>'+byLine();
+  var w=weekForHome(),h='<div><div class="small muted">'+esc(welkomTxt())+'</div><h1 class="kop">'+(w&&w.mon===monOf(todayStr())?'Deze week':'Volgende week')+'</h1></div>';
+  if(w){h+='<div class="stack" style="margin-bottom:12px">'+DAYK.map(function(k){return dayRow(w,k);}).join('')+'</div>';}
+  else h+='<div class="card stack" style="margin-bottom:12px"><div>Er is nog geen week gemaakt.</div><button class="btn wide" data-a="tab" data-v="weken">Week maken</button></div>';
+  return h+nsSeasonHtml()+byLine();
 }
 var HELP={
  start:[['Start',[
-  'Bovenaan zie je de eerstvolgende training of wedstrijd, met de oefeningen of de stand van het wisselschema. Tik op "Open training" of "Open wedstrijd" om er direct heen te gaan.',
-  'Daaronder staat het huidige seizoen. Met "Seizoendatums invullen" vul je de begin- en einddatum van de vier seizoenen in. De app kijkt naar de datum van vandaag om te weten in welk seizoen jullie zitten. Bovenaan kies je in welk seizoen je werkt. Je kunt ook alvast in een volgend seizoen werken: profielen invullen en weken maken. Valt vandaag in een ander seizoen, dan staat daar een knop om erheen te gaan. De spelers zijn in alle seizoenen dezelfde. Elk seizoen heeft eigen cijfers, posities en notities, en begint leeg.',
-  'Eronder staan de onderdelen Spelers, Wekelijks schema en Oefeningen.',
-  'Rechtsboven zie je of alles is opgeslagen. Tik erop om in of uit te loggen.',
+  'Bovenaan zie je deze week: dinsdag, donderdag en de wedstrijd. De gele rij is wat nog moet gebeuren. Tik op een rij om er direct heen te gaan.',
+  'Daaronder zie je hoeveel spelers zijn ingevuld en het seizoen waarin je werkt. Met "Seizoendatums invullen" vul je de begin- en einddatum van de vier seizoenen in. De app kijkt naar de datum van vandaag om te weten in welk seizoen jullie zitten.',
+  'Rechtsboven in de balk kies je in welk seizoen je werkt. Je kunt ook alvast in een volgend seizoen werken: profielen invullen en weken maken. De spelers zijn in alle seizoenen dezelfde. Elk seizoen heeft eigen cijfers, posities en notities, en begint leeg.',
+  'Rechtsboven onder de balk zie je of alles is opgeslagen. Tik erop voor je account.',
   'Met het vraagteken rechtsboven krijg je uitleg bij elk scherm.']]],
  spelers:[['Spelers',[
   'Hier staan alle spelers van het team. Tik op een speler om de gegevens aan te passen.',
@@ -2051,9 +2268,10 @@ var HELP={
   'Kies bij "Maak week" de maandag van de week. Je maakt weken binnen het seizoen waarin je werkt (kies dat bovenaan; de datums zet je bij Start). Bestaande weken blijven altijd staan. Je krijgt dan Training dinsdag, Training donderdag en Wedstrijddag.',
   'Open een week en tik bovenin op een dag. Bij een training zie je de gekozen oefeningen. Met de pijlen verschuif je een oefening, met het kruisje haal je hem weg. Met "Bekijk oefening" zie je de tekening en uitleg.',
   'Bovenaan staat de aanwezigheid, daaronder de oefeningen. Tik op een naam om iemand afwezig te zetten en tik daarna op "Leg aanwezigheid vast". Dan komt het in de Statistiek.',
-  'Bij Wedstrijddag geef je aan wie er aanwezig is, kies je de opstelling en maak je het wisselschema voor 6 tegen 6 met 4 periodes van 12,5 minuut. Ook hier leg je de aanwezigheid vast, zodat het in de statistieken komt.',
-  'Wil je het wisselschema aanpassen? Tik op een speler in een periode en daarna op een tweede speler in dezelfde periode. Ze wisselen dan van plek. Een speler zonder Keeper in zijn profiel kan niet in het doel komen.',
-  'Het schema kijkt terug naar de vorige weken. Wie toen vaak wissel stond, staat nu minder wissel. In het schema zie je per speler per periode waar hij staat en hoeveel minuten hij in totaal speelt.',
+  'De wedstrijddag loopt in vier stappen. 1 Aanwezig: wie is er, welke opstelling, en maak het wisselschema voor 6 tegen 6 met 4 helften van 12,5 minuut. 2 Opstelling: bekijk het schema als lijst of als veld en pas het zo nodig aan. 3 Delen: deel de opstelling als plaatje of PDF. 4 Na afloop: leg vast wie er echt hebben gespeeld.',
+  'Wil je het wisselschema aanpassen? Tik op een speler in een helft en daarna op een tweede speler in dezelfde helft. Ze wisselen dan van plek. Een speler zonder Keeper in zijn profiel kan niet in het doel komen.',
+  'Na afloop: was iemand geblesseerd of ziek? Tik bij "Viel iemand uit?" op de speler en kies de reden. Of pas per helft aan wie in het veld stond, wissel stond of niet speelde. Tik daarna op "Sla definitieve opstelling op". De statistieken gebruiken dan wat er echt is gespeeld. Het geplande schema blijft bewaard. Met "Terug naar het plan" begin je opnieuw.',
+  'Het schema kijkt terug naar de vorige weken. Wie toen vaak wissel stond, staat nu minder wissel. In het schema zie je per speler per helft waar hij staat en hoeveel minuten hij in totaal speelt.',
   'Weken waarvan de zaterdag voorbij is, komen in het archief.']]],
  oefeningen:[['Oefeningen',[
   'De bibliotheek bevat '+(RX.length+EX.length)+' oefeningen: de oefeningen van Rinus en onze eigen oefeningen. Elke oefening heeft een tekening, die laat de opstelling zien.',
@@ -2068,19 +2286,22 @@ var HELP={
   'Speeltijd per speler: bij hoeveel trainingen en wedstrijden de speler erbij was, hoeveel minuten hij speelde en hoe vaak hij wissel stond. Aanwezigheid leg je vast bij Schema.',
   'Waar speelde iedereen: de verdeling over verdediger, middenveld, aanvaller en keeper.',
   'Wat hebben we getraind: hoeveel oefeningen er per thema in de trainingen zaten. Thema\u2019s die nog niet aan bod kwamen, staan eronder. Tik erop om er oefeningen bij te zoeken.',
-  'Bij Wat hebben we getraind tellen trainingen mee die al geweest zijn of waarvan de aanwezigheid is vastgelegd.']]],
+  'Bij Wat hebben we getraind tellen trainingen mee die al geweest zijn of waarvan de aanwezigheid is vastgelegd.',
+  'Bij wedstrijden telt de definitieve opstelling (Na afloop) als die is opgeslagen. Wie geblesseerd of ziek was, telt dan niet mee als aanwezig en krijgt geen speeltijd.']]],
  samen:[['Inloggen',[
   'Log in met je gebruikersnaam en wachtwoord. Je hoeft dit maar één keer per telefoon te doen.',
-  'Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.']]]
+  'Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.',
+  'Heb je van de beheerder een tijdelijk wachtwoord gekregen? Kies dan na het inloggen direct een eigen wachtwoord bij Account.',
+  'De beheerder ziet bij Account de knop "Beheer: teams en logins". Daar maak je teams en logins aan, geef je nieuwe tijdelijke wachtwoorden en zet je logins uit.']]]
 };
 function helpSecs(tab){return HELP[tab]||HELP.start;}
 function helpHtml(tab){
   return helpSecs(tab).map(function(x){return '<div class="card stack"><div class="exname">'+x[0]+'</div><ul class="uitleg">'+x[1].map(function(i){return '<li>'+i+'</li>';}).join('')+'</ul></div>';}).join('');
 }
-function uitlegHtml(){return '<h2 class="sub">Uitleg</h2><div class="stack">'+['start','spelers','weken','oefeningen','stat','samen'].map(helpHtml).join('')+'<p class="small muted" style="text-align:center">Versie 1.4</p></div>';}
+function uitlegHtml(){return '<h2 class="sub">Uitleg</h2><div class="stack">'+['start','spelers','weken','oefeningen','stat','samen'].map(helpHtml).join('')+'<p class="small muted" style="text-align:center">Versie 1.5</p></div>';}
 function renderHelp(){
   var el=document.getElementById('sheet');
-  el.innerHTML='<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">Uitleg</h2><div class="stack">'+helpHtml(ui.tab)+'</div><p class="small muted" style="text-align:center;margin:12px 0 0">Versie 1.4</p><div class="sheetfoot"><button class="btn" data-a="sclose">Sluit</button></div></div></div>';
+  el.innerHTML='<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">Uitleg</h2><div class="stack">'+helpHtml(ui.tab)+'</div><p class="small muted" style="text-align:center;margin:12px 0 0">Versie 1.5</p><div class="sheetfoot"><button class="btn" data-a="sclose">Sluit</button></div></div></div>';
 }
 var IC={
    start:'<path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>',
@@ -2112,7 +2333,7 @@ function kopieKlaar(raw,label){
   render();
 }
 function srvFetch(path,method){
-  var hd={'x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||'')};
+  var hd={'x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||''),'x-token':sync.token||''};
   return fetch(path,{method:method||'GET',headers:hd,cache:'no-store'}).then(function(r){
     if(!r.ok){var er=new Error('HTTP '+r.status);er.status=r.status;throw er;}
     return r.json();
@@ -2180,12 +2401,12 @@ function statCalc(i){
     });
     var m=w.match,mdt=dayDate(w,'za');
     if(!m||mdt<r.from||mdt>r.to)return;
-    if(m.att){mt++;state.players.forEach(function(p){if((m.rec||[]).indexOf(p.id)>-1){var q=P[p.id];q.ma++;if((m.absent||[]).indexOf(p.id)<0)q.map++;}});}
+    if(m.att){mt++;state.players.forEach(function(p){if((m.rec||[]).indexOf(p.id)>-1){var q=P[p.id];q.ma++;if((m.absent||[]).indexOf(p.id)<0&&!effReason(m)[p.id])q.map++;}});}
     var sc=m.schedule;
     if(sc&&(isPastWeek(w)||m.att)){
       sc.ids.forEach(function(id){
         var q=P[id];if(!q)return;
-        sc.assign.forEach(function(a){
+        effAssign(m).forEach(function(a){
           if(a[id]){q.played++;q.min+=sc.minutes;var g=(a[id]==='VA')?'V':a[id];q[g]=(q[g]||0)+1;}
           else if(id in a)q.bench++;
         });
@@ -2251,11 +2472,36 @@ function viewStat(){
   h+='<div class="small muted" style="margin-top:10px">Aanwezigheid leg je vast bij Schema, per training en wedstrijd. Minuten en wissel komen uit het wisselschema van weken die voorbij zijn of waarvan de aanwezigheid is vastgelegd.</div>';
   return h;
 }
+function bhFetch(path,method,body){
+  var hd={'Content-Type':'application/json','x-token':sync.token||'','x-user':encodeURIComponent(sync.user||''),'x-pass':encodeURIComponent(sync.pass||'')};
+  return fetch(path,{method:method||'GET',headers:hd,body:body?JSON.stringify(body):undefined,cache:'no-store'}).then(function(r){
+    return r.text().then(function(tx){var j=null;try{j=tx?JSON.parse(tx):null;}catch(e){}
+      if(!r.ok){var er=new Error('HTTP '+r.status);er.status=r.status;er.body=j;throw er;}
+      return j;});
+  });
+}
+function bhLaad(){
+  ui.bh=ui.bh||{};ui.bh.busy=true;render();
+  return bhFetch('/api/beheer/overzicht').then(function(d){ui.bh.d=d;ui.bh.busy=false;ui.bh.err='';render();},function(er){
+    ui.bh.busy=false;ui.bh.err=er.status===404?'De server kent het beheer nog niet. Zet eerst de nieuwe versie van de server (worker) online.':er.status===403?'Alleen de beheerder kan dit scherm gebruiken.':'Laden lukt nu niet. Probeer het later opnieuw.';render();});
+}
+function pwHtml(){
+  var P=ui.pw||{};
+  return '<div class="card stack"><div class="exname" style="font-size:22px">Wachtwoord wijzigen</div>'
+   +(sync.temp?'<div class="warn" style="margin:0"><b>Je hebt een tijdelijk wachtwoord.</b> Kies nu een eigen wachtwoord.</div>':'')
+   +'<div class="field" style="margin:0"><label for="pw-oud">Huidig wachtwoord</label><input class="input" id="pw-oud" data-f="pw_oud" type="password" autocomplete="current-password" value="'+esc(P.oud||'')+'"></div>'
+   +'<div class="field" style="margin:0"><label for="pw-n">Nieuw wachtwoord (minstens 6 tekens)</label><input class="input" id="pw-n" data-f="pw_nieuw" type="password" autocomplete="new-password" value="'+esc(P.nieuw||'')+'"></div>'
+   +'<div class="field" style="margin:0"><label for="pw-n2">Nieuw wachtwoord nog een keer</label><input class="input" id="pw-n2" data-f="pw_nieuw2" type="password" autocomplete="new-password" value="'+esc(P.nieuw2||'')+'"></div>'
+   +(P.msg?'<div class="'+(P.ok?'okbox':'warn')+'" style="margin:0">'+esc(P.msg)+'</div>':'')
+   +'<button class="btn wide" data-a="pwgo">Wijzig wachtwoord</button></div>';
+}
 function viewSamen(){
   var c=sync.cfg,inApp=!!docRef,h='<h1 class="kop">'+(c?'Account':'Inloggen')+'</h1>';
   if(inApp){return h+'<div class="note">In deze voorbeeldweergave wordt alles gedeeld via Claude. Inloggen werkt in de gepubliceerde app.</div>';}
   if(c){
-    return h+'<div class="card stack"><div class="exname">Ingelogd als '+esc(sync.user)+(sync.label?' ('+esc(sync.label)+')':'')+'</div><div class="small">Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.</div><button class="btn wide ghost" data-a="syncoff">Uitloggen op dit toestel</button></div>'+backupHtml();
+    return h+(sync.temp&&sync.token?pwHtml():'')+'<div class="card stack"><div class="exname">Ingelogd als '+esc(sync.user)+(sync.label?' ('+esc(sync.label)+')':'')+'</div>'+(sync.role==='admin'?'<div><span class="tag">Beheerder</span></div>':'')+'<div class="small">Alles wat jij of een teamgenoot invult, zie je op alle telefoons terug. Dat duurt hooguit een paar seconden.</div>'
+      +(sync.role==='admin'?'<button class="btn wide" data-a="bhopen">Beheer: teams en logins</button>':'')
+      +'<button class="btn wide ghost" data-a="syncoff">Uitloggen op dit toestel</button></div>'+(sync.token&&!sync.temp?pwHtml():'')+backupHtml();
   }
   return h+'<div class="card stack"><div class="small">Log in om dezelfde spelers, weken en wisselschema\'s te zien en aan te passen als de rest van het team. Je hoeft dit maar één keer per telefoon te doen.</div>'
    +'<div class="field" style="margin:0"><label for="sb-user">Gebruikersnaam</label><input class="input" id="sb-user" data-f="sbuser" value="'+esc(ui.sbUser||'')+'" autocapitalize="off" autocorrect="off" autocomplete="username"></div>'
@@ -2263,12 +2509,62 @@ function viewSamen(){
    +(ui.syncMsg?'<div class="'+(ui.syncOk?'note':'warn')+'" style="margin:0">'+esc(ui.syncMsg)+'</div>':'')
    +'<button class="btn wide" data-a="syncgo">Inloggen</button></div>'+backupHtml();
 }
+function viewBeheer(){
+  var B=ui.bh||{},d=B.d,h='<button class="btn sm ghost" data-a="tab" data-v="samen" style="margin-bottom:12px">← Account</button><h1 class="kop">Beheer</h1>';
+  if(sync.role!=='admin') return h+'<div class="warn">Alleen de beheerder kan dit scherm gebruiken.</div>';
+  if(B.err) return h+'<div class="warn">'+esc(B.err)+'</div><button class="btn wide ghost" data-a="bhopen">Probeer opnieuw</button>';
+  if(!d) return h+'<div class="card"><div class="small">Even laden…</div></div>';
+  h+='<div class="hint" style="margin:0 2px 10px">Alleen jij ziet dit scherm. Een team of login uitzetten verwijdert nooit gegevens: spelers, weken en wisselschema\'s blijven bewaard.</div>';
+  if(B.msg) h+='<div class="note">'+esc(B.msg)+'</div>';
+  if(B.temp) h+='<div class="okbox" style="margin-bottom:12px"><b>'+(B.temp.kind==='reset'?'Nieuw wachtwoord':'Login gemaakt')+' voor '+esc(B.temp.name)+'</b><div class="tijd" style="margin:8px 0">'+esc(B.temp.pass)+'</div><div class="small">Geef dit tijdelijke wachtwoord door. Het wordt maar één keer getoond. Bij de eerste keer inloggen kiest de trainer een eigen wachtwoord.</div><button class="btn wide ghost" style="margin-top:8px" data-a="bhtempclose">Ik heb het doorgegeven</button></div>';
+  var oudBy={},tabBy={};
+  (d.oud||[]).forEach(function(o){(oudBy[o.team]=oudBy[o.team]||[]).push(o);});
+  (d.users||[]).forEach(function(u){(tabBy[u.team]=tabBy[u.team]||[]).push(u);});
+  d.teams.forEach(function(tm){
+    var st=(d.stand||{})[tm.id],bk=(d.backups||{})[tm.id]||{n:0},rows='';
+    (tabBy[tm.id]||[]).forEach(function(u){
+      rows+='<div class="rij"><div class="grow"><b>'+esc(u.display||u.name)+'</b> '+(u.active?'':'<span class="tag uit">Uit</span> ')+(u.temp?'<span class="tag">Tijdelijk wachtwoord</span> ':'')+'<div class="small muted">'+(u.last_login?'Laatst ingelogd '+esc(datumNL(String(u.last_login).slice(0,10))):'Nog niet ingelogd')+'</div></div>'
+       +'<button class="btn sm ghost" data-a="bhreset" data-id="'+esc(u.name)+'">Nieuw wachtwoord</button><button class="btn sm ghost" data-a="bhact" data-id="'+esc(u.name)+'" data-v="'+(u.active?0:1)+'">'+(u.active?'Zet uit':'Zet aan')+'</button></div>';
+    });
+    (oudBy[tm.id]||[]).forEach(function(u){
+      rows+='<div class="rij"><div class="grow"><b>'+esc(u.name)+'</b> <span class="tag oud">Oude login</span><div class="small muted">Staat in Cloudflare</div></div>'
+       +'<button class="btn sm ghost" data-a="bhover" data-id="'+esc(u.name)+'">Zet over</button><button class="btn sm ghost" data-a="bhact" data-id="'+esc(u.name)+'" data-v="0">Zet uit</button></div>';
+    });
+    var cf=B.confirm==='t:'+tm.id+':'+(!tm.active),add=B.addFor===tm.id;
+    h+='<div class="card bh stack" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="exname" style="font-size:24px">'+esc(tm.label)+'</span><span class="tag">'+esc(tm.id==='main'?'hoofdteam':tm.id)+'</span>'+(tm.active?'':'<span class="tag uit">Uit</span>')+'</div>'
+     +'<div class="small">Gegevens: '+(st?Math.max(1,Math.round(st.bytes/1024))+' KB, versie '+st.rev:'nog leeg')+' · Back-ups: '+(bk.n||0)+(bk.laatste?' (laatste '+esc(datumNL(bk.laatste))+')':'')+'</div>'
+     +'<div>'+(rows||'<div class="small muted">Nog geen logins.</div>')+'</div>';
+    if(add) h+='<div class="field" style="margin:0"><label for="bh-n">Naam van de nieuwe login</label><input class="input" id="bh-n" data-f="bh_name" value="'+esc(B.name||'')+'" autocapitalize="off" autocorrect="off" placeholder="bijvoorbeeld sanne"></div><button class="btn wide" data-a="bhmk">Maak login</button>';
+    else h+='<button class="btn wide" data-a="bhadd" data-id="'+esc(tm.id)+'">+ Login toevoegen</button>';
+    if(tm.id!=='main'){
+      h+=cf?'<div class="warn" style="margin:0">Zeker weten? Er worden geen gegevens verwijderd. '+(tm.active?'Alle logins van dit team kunnen dan niet meer inloggen.':'De logins van dit team werken weer.')+'</div><button class="btn wide '+(tm.active?'danger':'')+'" data-a="bhteam" data-id="'+esc(tm.id)+'" data-v="'+(tm.active?0:1)+'">'+(tm.active?'Ja, zet team uit':'Ja, zet team aan')+'</button>'
+        :'<button class="btn wide ghost" data-a="bhteam" data-id="'+esc(tm.id)+'" data-v="'+(tm.active?0:1)+'">'+(tm.active?'Zet team uit':'Zet team aan')+'</button>';
+    }
+    h+='</div>';
+  });
+  h+='<h2 class="sub">Team toevoegen</h2><div class="card stack"><div class="small">Een nieuw team begint leeg, met eigen spelers, weken en wisselschema\'s. Andere teams zien niets van elkaar.</div>'
+   +'<div class="field" style="margin:0"><label for="bh-tl">Naam van het team</label><input class="input" id="bh-tl" data-f="bh_tlabel" value="'+esc(B.tlabel||'')+'" placeholder="bijvoorbeeld JO10-3"></div>'
+   +'<button class="btn wide" data-a="bhtmk">Team toevoegen</button></div>';
+  return h;
+}
 function viewUitleg(){return '<h1 class="kop">Uitleg</h1>'+uitlegHtml().replace(/^<h2 class="sub">Uitleg<\/h2>/,'');}
+function renderSea(){
+  var el=document.getElementById('sea');if(!el)return;
+  if(!ui.sea){el.innerHTML='';return;}
+  var W=workIdx(),S=state.seasons,h='<div class="scrim" data-a="searclose"><div class="sheet sea-sheet" role="dialog" aria-label="Kies seizoen"><h2>Je werkt in</h2>';
+  for(var i=0;i<4;i++) h+='<button class="sbtn'+(W===i?' on':'')+'" data-a="work" data-v="'+i+'"><b>Seizoen '+(i+1)+(inNow(i)?' · nu':'')+'</b><span>'+(seasonSet(S[i])?esc(fmtD(S[i].from))+' t/m '+esc(fmtD(S[i].to)):'Nog geen datums ingevuld')+'</span></button>';
+  h+='<div class="hint" style="margin:0 0 10px">De spelers zijn in elk seizoen dezelfde. Cijfers, posities en notities vul je per seizoen in.</div><button class="btn wide ghost" data-a="searclose2">Sluiten</button></div></div>';
+  el.innerHTML=h;
+}
 function render(){
   if(ovI!=null&&workIdx()!==ovI){stash();state=normalize(JSON.parse(JSON.stringify(state)));}
   applyLib();
   var v=document.getElementById('view');
-  v.innerHTML=ui.tab==='start'?viewStart():ui.tab==='uitleg'?viewUitleg():ui.tab==='samen'?viewSamen():ui.tab==='stat'?viewStat():ui.tab==='spelers'?viewSpelers():ui.tab==='weken'?viewWeken():viewOef();
+  v.innerHTML=ui.tab==='start'?viewStart():ui.tab==='uitleg'?viewUitleg():ui.tab==='samen'?viewSamen():ui.tab==='beheer'?viewBeheer():ui.tab==='stat'?viewStat():ui.tab==='spelers'?viewSpelers():ui.tab==='weken'?viewWeken():viewOef();
+  var lg=document.getElementById('hlogo');if(lg&&!lg.getAttribute('src'))lg.src=LOGO;
+  var ht=document.getElementById('hteam');if(ht)ht.textContent=sync.label||'JO10-2';
+  var sp=document.getElementById('seapill');if(sp)sp.innerHTML='Seizoen '+(workIdx()+1)+' &#9662;';
+  renderSea();
   var tabs=[['start','Start'],['spelers','Spelers'],['weken','Schema'],['oefeningen','Oefeningen'],['stat','Statistiek']];
   document.getElementById('tabs').innerHTML=tabs.map(function(t){return '<button class="tab" data-a="tab" data-v="'+t[0]+'"'+((ui.tab===t[0])?' aria-current="page"':'')+'><span class="ti">'+icon(t[0],24)+'</span><span class="tl">'+t[1]+'</span></button>';}).join('');
 }
@@ -2344,6 +2640,8 @@ document.addEventListener('click',function(ev){
   switch(a){
   case 'tab':ui.tab=t.getAttribute('data-v');try{location.hash=ui.tab;}catch(e){}ui.sel=null;render();window.scrollTo(0,0);break;
   case 'add':openSheet('');break;
+  case 'pfall':ui.pf='alle';render();break;
+  case 'pfopen':ui.pf='open';ui.tab='spelers';try{location.hash='spelers';}catch(e){}render();window.scrollTo(0,0);break;
   case 'edit':openSheet(id);break;
   case 'clear':state.players=[];state.weeks.forEach(function(x){x.match.absent=[];x.match.schedule=null;});state.example=false;changed();break;
   case 'sclose':closeSheet();break;
@@ -2366,8 +2664,8 @@ document.addEventListener('click',function(ev){
   case 'form':if(cw){cw.match.formation=t.getAttribute('data-v');persist();render();}break;
   case 'genask':ui.genAsk=cw?cw.id:null;render();break;
   case 'genno':ui.genAsk=null;render();break;
-  case 'unlock':if(cw){cw.match.locked=false;ui.savedAt='';ui.sel=null;changed();toast('Schema kan weer worden aangepast');}break;
-  case 'gen':ui.sel=null;ui.genAsk=null;if(cw&&cw.match.locked)break;if(cw&&generate(cw)){cw.match.locked=false;changed();}break;
+  case 'unlock':if(cw){cw.match.locked=false;ui.savedAt='';ui.sel=null;ui.mstep=2;ui.mw=cw.id;changed();toast('Schema kan weer worden aangepast');}break;
+  case 'gen':ui.sel=null;ui.genAsk=null;if(cw&&cw.match.locked)break;if(cw&&cw.match.final){toast('Er is een definitieve opstelling vastgelegd.');break;}if(cw&&generate(cw)){cw.match.locked=false;ui.mstep=2;ui.mw=cw.id;changed();}break;
   case 'cell':{
     if(cw&&cw.match.locked){toast('Het schema is vergrendeld. Tik op Schema aanpassen.');break;}
     var tt=+t.getAttribute('data-t'),as=cw.match.schedule.assign;
@@ -2379,10 +2677,20 @@ document.addEventListener('click',function(ev){
     else if(ui.sel&&ui.sel.t===tt&&ui.sel.id===id){ui.sel=null;render();}
     else{ui.sel={id:id,t:tt};render();}
     break;}
+  case 'mstep':if(cw){ui.mstep=+t.getAttribute('data-v');ui.mw=cw.id;ui.sel=null;render();window.scrollTo(0,0);}break;
+  case 'mview':ui.mview=t.getAttribute('data-v');render();break;
+  case 'mh':ui.mh=+t.getAttribute('data-v');render();break;
+  case 'fst':if(cw&&cw.match.schedule){finToggle(cw.match,+t.getAttribute('data-t'),id);ui.mh=+t.getAttribute('data-t');changed();}break;
+  case 'frs':if(cw&&cw.match.schedule){finReason(cw.match,id);changed();}break;
+  case 'fsave':if(cw&&cw.match.final){cw.match.final.saved=true;cw.match.final.at=Date.now();clearTimeout(saveTimer);changed();toast('Definitieve opstelling opgeslagen');}else if(cw&&cw.match.schedule){cw.match.final=finBase(cw.match);cw.match.final.saved=true;cw.match.final.at=Date.now();changed();toast('Definitieve opstelling opgeslagen');}break;
+  case 'freset':if(cw){cw.match.final=null;changed();toast('Terug naar het plan');}break;
   case 'oshare':if(cw)opstGo(cw,'jpg');break;
   case 'opdf':if(cw)opstGo(cw,'pdf');break;
   case 'copysched':if(cw)copyText(scheduleText(cw));break;
-  case 'work':{var wv=+t.getAttribute('data-v');if(wv>=0&&wv<4&&wv!==workIdx()){setWork(wv);render();window.scrollTo(0,0);}break;}
+  case 'seasheet':ui.sea=true;renderSea();break;
+  case 'searclose':if(ev.target===t){ui.sea=false;renderSea();}break;
+  case 'searclose2':ui.sea=false;renderSea();break;
+  case 'work':{var wv=+t.getAttribute('data-v');ui.sea=false;if(wv>=0&&wv<4&&wv!==workIdx()){setWork(wv);render();window.scrollTo(0,0);}break;}
   case 'arch':ui.arch=(ui.arch===id)?null:id;render();break;
   case 'sset':ui.sSel=+t.getAttribute('data-v');render();break;
   case 'seedit':ui.seEdit=!ui.seEdit;render();break;
@@ -2411,7 +2719,7 @@ document.addEventListener('click',function(ev){
   case 'tpres':{if(!cw||ui.day==='za')break;var dd=cw.days[ui.day],ia=dd.abs.indexOf(id);if(ia>-1)dd.abs.splice(ia,1);else dd.abs.push(id);changed();break;}
   case 'tatt':{if(!cw||ui.day==='za')break;var d2=cw.days[ui.day];if(d2.att){d2.att=false;d2.rec=[];}else{d2.att=true;d2.rec=state.players.map(function(p){return p.id;});}changed();toast(d2.att?'Aanwezigheid vastgelegd':'Vastlegging ongedaan gemaakt');break;}
   case 'matt':{if(!cw)break;var M2=cw.match;if(M2.att){M2.att=false;M2.rec=[];}else{M2.att=true;M2.rec=state.players.map(function(p){return p.id;});}changed();toast(M2.att?'Aanwezigheid vastgelegd':'Vastlegging ongedaan gemaakt');break;}
-  case 'wgo':{ui.weekId=id;ui.day=t.getAttribute('data-v');ui.tab='weken';try{location.hash='weken';}catch(e){}ui.sel=null;render();window.scrollTo(0,0);break;}
+  case 'wgo':{ui.mstep=null;ui.mh=0;ui.weekId=id;ui.day=t.getAttribute('data-v');ui.tab='weken';try{location.hash='weken';}catch(e){}ui.sel=null;render();window.scrollTo(0,0);break;}
   case 'spv':ui.sp=t.getAttribute('data-v');render();break;
   case 'help':ui.help=true;renderSheet();break;
   case 'ftog':ui.fopen=!ui.fopen;render();break;
@@ -2423,7 +2731,7 @@ document.addEventListener('click',function(ev){
     if(!tw){toast(state.weeks.length?'Kies eerst een week':'Maak eerst een week');ui.tab='weken';render();window.scrollTo(0,0);break;}
     if(ui.day==='za')ui.day='di';
     tw.days[ui.day].items.push({ex:id,min:EXM[id].min});persist();render();toast('Toegevoegd aan '+DAYN[ui.day].toLowerCase()+' ('+weekTitle(tw).toLowerCase()+')');break;}
-  case 'savesched':{if(cw&&cw.match.schedule)cw.match.locked=true;ui.sel=null;ui.genAsk=null;clearTimeout(saveTimer);doSave();var dn=new Date();ui.savedAt=pad2(dn.getHours())+':'+pad2(dn.getMinutes());toast('Opgeslagen');render();break;}
+  case 'savesched':{if(cw&&cw.match.schedule)cw.match.locked=true;ui.sel=null;ui.genAsk=null;clearTimeout(saveTimer);doSave();var dn=new Date();ui.savedAt=pad2(dn.getHours())+':'+pad2(dn.getMinutes());if(cw){ui.mstep=3;ui.mw=cw.id;}toast('Opgeslagen');render();window.scrollTo(0,0);break;}
   case 'kopie':bewaarKopie();break;
   case 'rsno':ui.restore=null;ui.restoreErr='';render();break;
   case 'rsyes':{if(!ui.restore)break;ui.undo=JSON.stringify(state);try{localStorage.setItem('wil-voor-terugzetten',ui.undo);}catch(e){}state=ui.restore.state;ui.restore=null;ui.restoreErr='';changed();toast('Kopie teruggezet');break;}
@@ -2431,17 +2739,56 @@ document.addEventListener('click',function(ev){
   case 'srvlist':srvLijst();break;
   case 'srvmake':ui.srv=ui.srv||{};ui.srv.busy=true;ui.srv.msg='';render();srvFetch('/api/backups','POST').then(function(r){return srvLijst().then(function(){if(r&&r.gemaakt){ui.srv.msg='Kopie gemaakt.';render();}});},function(er){ui.srv.busy=false;ui.srv.msg=er&&er.status===404?'De server kent deze functie nog niet. Zet eerst de nieuwe versie van de server (worker) online.':'Kopie maken lukt nu niet.';render();});break;
   case 'srvrestore':{var dy=id;srvFetch('/api/backups?day='+encodeURIComponent(dy)).then(function(r){if(!r||!r.json)throw new Error('leeg');kopieKlaar(r.json,datumNL(dy));},function(){ui.srv=ui.srv||{};ui.srv.msg='Deze kopie ophalen lukt niet.';render();});break;}
-  case 'syncoff':clearInterval(sync.timer);sync.cfg=null;sync.rev=0;sync.user='';sync.pass='';try{localStorage.removeItem('wil-user');localStorage.removeItem('wil-pass');}catch(e){}setStatus('Alleen op dit apparaat bewaard');ui.syncMsg='';ui.sbPass='';render();break;
+  case 'syncoff':if(sync.token){try{fetch('/api/uitloggen',{method:'POST',headers:{'x-token':sync.token}});}catch(e){}}clearInterval(sync.timer);sync.cfg=null;sync.rev=0;sync.user='';sync.pass='';sync.token='';sync.role='';sync.temp=false;ui.bh=null;try{localStorage.removeItem('wil-user');localStorage.removeItem('wil-pass');localStorage.removeItem('wil-token');localStorage.removeItem('wil-role');}catch(e){}setStatus('Alleen op dit apparaat bewaard');ui.syncMsg='';ui.sbPass='';render();break;
   case 'syncgo':{
     var un=(ui.sbUser||'').trim(),pw=ui.sbPass||'';
     if(!un||!pw){ui.syncOk=false;ui.syncMsg='Vul je gebruikersnaam en wachtwoord in.';render();break;}
-    sync.user=un;sync.pass=pw;ui.syncOk=true;ui.syncMsg='Inloggen…';render();
-    syncStart().then(function(){
-      if(sync.cfg){try{localStorage.setItem('wil-user',un);localStorage.setItem('wil-pass',pw);}catch(e){}ui.sbPass='';ui.tab='start';toast('Ingelogd als '+un);}
-      else{ if(ui.syncMsg==='Inloggen…'){ui.syncOk=false;ui.syncMsg='Inloggen lukt niet. Controleer je internetverbinding.';} sync.user='';sync.pass=''; }
-      render();
-    });
+    ui.syncOk=true;ui.syncMsg='Inloggen…';render();
+    fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:un,pass:pw}),cache:'no-store'})
+      .then(function(r){return r.text().then(function(tx){var j=null;try{j=tx?JSON.parse(tx):null;}catch(e){}return {s:r.status,j:j};});},function(){return {s:0,j:null};})
+      .then(function(x){
+        if(x.s===200&&x.j&&x.j.token){
+          sync.token=x.j.token;sync.role=x.j.role||'trainer';sync.temp=!!x.j.temp;sync.user=un.toLowerCase();sync.pass='';
+          try{localStorage.setItem('wil-token',sync.token);localStorage.setItem('wil-role',sync.role);localStorage.setItem('wil-user',sync.user);localStorage.removeItem('wil-pass');}catch(e){}
+          return syncStart().then(function(){
+            if(sync.cfg){ui.sbPass='';ui.tab=sync.temp?'samen':'start';toast('Ingelogd als '+un);}
+            else{if(ui.syncMsg==='Inloggen…'){ui.syncOk=false;ui.syncMsg='Inloggen lukt niet. Controleer je internetverbinding.';}}
+            render();
+          });
+        }
+        if(x.s===429){ui.syncOk=false;ui.syncMsg='Te veel foute pogingen. Probeer het over 15 minuten opnieuw.';render();return;}
+        if(x.s===401){ui.syncOk=false;ui.syncMsg='Gebruikersnaam of wachtwoord klopt niet. Probeer het opnieuw.';render();return;}
+        if(x.s===404){
+          /* oude server: inloggen zoals voorheen */
+          sync.user=un;sync.pass=pw;sync.token='';
+          return syncStart().then(function(){
+            if(sync.cfg){try{localStorage.setItem('wil-user',un);localStorage.setItem('wil-pass',pw);}catch(e){}ui.sbPass='';ui.tab='start';toast('Ingelogd als '+un);}
+            else{if(ui.syncMsg==='Inloggen…'){ui.syncOk=false;ui.syncMsg='Inloggen lukt niet. Controleer je internetverbinding.';}sync.user='';sync.pass='';}
+            render();
+          });
+        }
+        ui.syncOk=false;ui.syncMsg='Inloggen lukt niet. Controleer je internetverbinding.';render();
+      });
     break;}
+  case 'pwgo':{
+    var pwx=ui.pw||{};
+    if((pwx.nieuw||'').length<6){ui.pw=Object.assign(pwx,{ok:false,msg:'Kies een wachtwoord van minstens 6 tekens.'});render();break;}
+    if(pwx.nieuw!==pwx.nieuw2){ui.pw=Object.assign(pwx,{ok:false,msg:'De twee nieuwe wachtwoorden zijn niet gelijk.'});render();break;}
+    bhFetch('/api/wachtwoord','POST',{oud:pwx.oud||'',nieuw:pwx.nieuw}).then(function(){sync.temp=false;ui.pw={ok:true,msg:'Je wachtwoord is gewijzigd.'};render();},function(er){var b=er.body||{};ui.pw=Object.assign(ui.pw||{},{ok:false,msg:b.error==='oud-fout'?'Je huidige wachtwoord klopt niet.':(b.reden||'Wijzigen lukt nu niet.')});render();});
+    break;}
+  case 'bhopen':ui.tab='beheer';bhLaad();window.scrollTo(0,0);break;
+  case 'bhadd':ui.bh=ui.bh||{};ui.bh.addFor=id;ui.bh.name='';ui.bh.msg='';render();break;
+  case 'bhmk':{var B=ui.bh||{};var nm0=String(B.name||'').trim().toLowerCase();if(!nm0){B.msg='Vul een naam in.';render();break;}
+    bhFetch('/api/beheer/login','POST',{name:nm0,team:B.addFor}).then(function(r){ui.bh.temp={name:nm0,pass:r.tijdelijk,kind:'nieuw'};ui.bh.addFor=null;ui.bh.msg='';return bhLaad();},function(er){ui.bh.msg=(er.body&&er.body.reden)||'Aanmaken lukt nu niet.';render();});break;}
+  case 'bhreset':bhFetch('/api/beheer/login/reset','POST',{name:id}).then(function(r){ui.bh.temp={name:id,pass:r.tijdelijk,kind:'reset'};ui.bh.msg='';return bhLaad();},function(er){ui.bh.msg='Nieuw wachtwoord maken lukt nu niet.';render();});break;
+  case 'bhact':bhFetch('/api/beheer/login/actief','POST',{name:id,actief:t.getAttribute('data-v')==='1'}).then(function(){ui.bh.msg='';return bhLaad();},function(){ui.bh.msg='Dat lukte niet.';render();});break;
+  case 'bhover':bhFetch('/api/beheer/login/overzetten','POST',{name:id}).then(function(){ui.bh.msg='Login overgezet naar de tabel. Het wachtwoord blijft hetzelfde.';return bhLaad();},function(er){ui.bh.msg=(er.body&&er.body.reden)||'Overzetten lukt nu niet.';render();});break;
+  case 'bhteam':{ui.bh=ui.bh||{};var tv=t.getAttribute('data-v')==='1';if(ui.bh.confirm!=='t:'+id+':'+tv){ui.bh.confirm='t:'+id+':'+tv;render();break;}
+    ui.bh.confirm=null;bhFetch('/api/beheer/team/actief','POST',{id:id,actief:tv}).then(function(){ui.bh.msg='';return bhLaad();},function(er){ui.bh.msg=(er.body&&er.body.reden)||'Dat lukte niet.';render();});break;}
+  case 'bhtmk':{var B2=ui.bh||{},lb=String(B2.tlabel||'').trim(),cd=String(B2.tid||'').trim().toLowerCase()||lb.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+    if(!lb){B2.msg='Vul een naam voor het team in, bijvoorbeeld JO10-3.';render();break;}
+    bhFetch('/api/beheer/team','POST',{id:cd,label:lb}).then(function(){ui.bh.tlabel='';ui.bh.tid='';ui.bh.msg='Team toegevoegd. Maak nu een login voor het team.';return bhLaad();},function(er){ui.bh.msg=(er.body&&er.body.reden)||'Team toevoegen lukt nu niet.';render();});break;}
+  case 'bhtempclose':if(ui.bh)ui.bh.temp=null;render();break;
   case 'oday':ui.day=t.getAttribute('data-v');render();break;
   case 'imin':i=+t.getAttribute('data-i');d.items[i].min=Math.max(1,Math.min(60,d.items[i].min+(+t.getAttribute('data-d'))*(d.items[i].min%5?1:5)));changed();break;
   case 'imv':{i=+t.getAttribute('data-i');var j=i+(+t.getAttribute('data-d'));if(j>=0&&j<d.items.length){var tmp=d.items[i];d.items[i]=d.items[j];d.items[j]=tmp;changed();}break;}
@@ -2454,7 +2801,7 @@ document.addEventListener('click',function(ev){
     if(!ew){ew=newWeek(mon);state.weeks.push(ew);state.weeks.sort(function(a,b){return a.mon.localeCompare(b.mon);});toast(weekTitle(ew)+' gemaakt');}
     else toast('Die week bestond al');
     ui.weekId=ew.id;ui.day='di';ui.newDate='';changed();window.scrollTo(0,0);break;}
-  case 'wopen':ui.weekId=id;ui.day='di';ui.sel=null;render();window.scrollTo(0,0);break;
+  case 'wopen':ui.mstep=null;ui.mh=0;ui.weekId=id;ui.day='di';ui.sel=null;render();window.scrollTo(0,0);break;
   case 'wback':ui.weekId=null;ui.sel=null;render();window.scrollTo(0,0);break;
   case 'wday':ui.day=t.getAttribute('data-v');ui.sel=null;render();break;
   case 'wcopy':if(cw&&ui.day!=='za')copyText(dayText(cw,ui.day));break;
@@ -2468,6 +2815,9 @@ document.addEventListener('input',function(ev){
   var t=ev.target,f=t.getAttribute&&t.getAttribute('data-f');if(!f) return;
   if(f.indexOf('xs_')===0){ui.exs[f.slice(3)]=t.value;return;}
   if(f==='np'){ui.np=parseInt(t.value,10)||0;ui.shown=20;var l0=document.getElementById('exlist');if(l0)l0.innerHTML=exListHtml();return;}
+  if(f.indexOf('bh_')===0){ui.bh=ui.bh||{};ui.bh[f.slice(3)]=t.value;return;}
+  if(f.indexOf('pw_')===0){ui.pw=ui.pw||{};ui.pw[f.slice(3)]=t.value;return;}
+  if(f==='pq'){ui.pq=t.value;var pl=document.getElementById('plist');if(pl)pl.innerHTML=playerRows();return;}
   if(f==='sname'){ui.sheet.name=t.value;if(ui.sheet.err){ui.sheet.err='';var e=document.getElementById('s-err');if(e)e.textContent='';}}
   else if(f==='srate'){ui.sheet.rating=parseFloat(t.value);document.getElementById('s-out').textContent=fr(ui.sheet.rating);}
   else if(f==='snote'){ui.sheet.note=t.value;var nh=document.getElementById('s-nh');if(nh)nh.innerHTML=noteHint(t.value);}
